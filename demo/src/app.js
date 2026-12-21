@@ -1235,6 +1235,7 @@
     document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
     document.querySelectorAll('[data-i18n-aria-label]').forEach((n) => n.setAttribute('aria-label', t(n.dataset.i18nAriaLabel)));
     $('#assumption-list').innerHTML = list('assumption_list').map((s) => '<li>' + esc(s) + '</li>').join('');
+    $('#algorithm-list').innerHTML = list('algorithm_list').map((s) => '<li>' + esc(s) + '</li>').join('');
     const sel = $('#preset');
     sel.innerHTML = PRESETS.map((p) => '<option value="' + esc(p.id) + '">' + esc(isZh() ? p.name_zh : p.name) + '</option>').join('');
     sel.value = state.presetId;

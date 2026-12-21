@@ -6,6 +6,7 @@ Give this project a floor area, a crowd and how long visits take. It searches ev
 
 [![CI](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml/badge.svg)](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml)
 [![Play the live demo](https://img.shields.io/badge/demo-play%20in%20your%20browser-1A1C1E)](https://stanleychanh.github.io/ToiletResearch/)
+[![Method](https://img.shields.io/badge/method-algorithm%20notes-1A1C1E)](docs/algorithm.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1A1C1E)](https://docs.astral.sh/uv/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A1C1E)](LICENSE)
 [![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
@@ -19,7 +20,7 @@ Give this project a floor area, a crowd and how long visits take. It searches ev
 
 - **Play with it:** open [`demo/index.html`](demo/index.html) in a browser (or the [live demo](https://stanleychanh.github.io/ToiletResearch/)). It is a single self-contained file — no server, no build step, no network — in Chinese and English. The settings live in the link: the “Copy link” button gives you a URL that reopens exactly the scenario you built.
 - **Script it:** `uv run toilet optimize --preset arena` prints a report with the recommended layout, the stalls-versus-urinals trade-off and the runner-up layouts.
-- **Read on** for the model, the seven knobs you can turn, and why the mall above ends up with two urinals, two men's stalls, five women's stalls, one shared stall and one tidal stall.
+- **Read on** for the model, the seven knobs you can turn, and why the mall above ends up with two urinals, two men's stalls, five women's stalls, one shared stall and one tidal stall. The mathematical formulation, the four-stage solver, its complexity and the validation tables are written up in [docs/algorithm.md](docs/algorithm.md) (中文版: [docs/algorithm.zh-CN.md](docs/algorithm.zh-CN.md)).
 
 > Every number in the presets is made up. This is a queueing-theory sandbox for exploring trade-offs, not a building code.
 
@@ -31,6 +32,7 @@ Give this project a floor area, a crowd and how long visits take. It searches ev
 - [The seven things you configure](#the-seven-things-you-configure)
 - [What "optimal" means](#what-optimal-means)
 - [How the solver works](#how-the-solver-works)
+- [Method notes: the optimisation algorithm](#method-notes-the-optimisation-algorithm)
 - [The model](#the-model)
 - [Built-in scenarios](#built-in-scenarios)
 - [Command line](#command-line)
@@ -90,17 +92,21 @@ A layout in which somebody has no fixture they may use at all scores infinity an
 
 ## How the solver works
 
-The number of layouts is manageable — a few hundred to a few thousand for sensible areas — but simulating each one properly takes thousands of visitors. So the search is a funnel:
+The problem is a discrete, noisy black-box optimisation: five integer counts define a layout, the objective (everyone's total waiting time) has no closed form because visitors route adaptively between queues and service times are lognormal, and the feasible set is the few hundred to a few thousand maximal layouts that fit the area. Simulating each one properly takes thousands of visitors, so the solver runs a **four-stage screening funnel** — cheap proxies first, accurate simulation last:
 
 1. **Enumerate** every maximal layout that fits the area (no unused corner big enough for another fixture).
-2. **Estimate** each one in closed form: an Erlang-C queue for each pool of fixtures, corrected for the fact that a period starts empty (a reflected-random-walk transient), with two small root-findings to decide how men split between urinals and stalls and how a shared stall splits between the queues. This is fast enough to score thousands of layouts and ranks them well enough to prune with (Spearman ρ ≈ 0.9 against simulation in our checks).
-3. **Rough simulation** of the best third of the survivors, one replication each.
-4. **Candidates**: the best few dozen by rough score, each simulated with a few replications.
-5. **Finalists**: the best handful, simulated with many more replications (tens of thousands of visitors per period) so they can be ranked with standard errors.
+2. **Estimate** each one in closed form: an Erlang-C queue for each pool of fixtures, damped by the exact transient of a reflected Brownian motion because a period starts empty, with two 12-step bisections for the routing equilibria (men split between urinals and stalls; shared stalls split between the two stall queues until their waits match). This is fast enough to score thousands of layouts (~0.1 s for 686) and ranks them well enough to prune with — Spearman ρ ≈ 0.51–0.66 against a one-replication simulation, measured in the method notes.
+3. **Rough simulation** of a widened screening set (the estimate's top 30 % plus the best layout of every men's-stall and tidal-stall family), one replication per period.
+4. **Candidates**: the best K layouts by rough score (K = 16 default, 40 demo), each simulated with a few replications.
+5. **Finalists**: the best F candidates (5 default, 8 demo), re-simulated with many more replications (10–24 per period, tens of thousands of visitors) and ranked with standard errors. The returned layout is the best finalist — always a simulation score, never an estimate.
 
-Every layout sees the *same* arrival streams (common random numbers, mulberry32 seeded per period and replication), so differences between layouts are not noise from different crowds. For layouts with tidal stalls the solver also picks, per period, how many tidal stalls to sign for women.
+Every layout sees the *same* arrival streams (common random numbers, mulberry32 seeded per period and replication), so differences between layouts are not noise from different crowds. For layouts with tidal stalls the solver picks, per period, how many tidal stalls to sign for women. A solve takes 2–13 s depending on the scenario; `--profile quick|default|high|demo` trades accuracy for time, and `demo` is the exact budget the browser page uses, so page and command line agree to the digit for a given seed.
 
-A solve takes a few seconds. `--profile quick|default|high|demo` trades accuracy for time; `demo` is the exact budget the browser page uses, so the page and the command line agree to the digit for a given seed.
+## Method notes: the optimisation algorithm
+
+The full write-up — problem statement and notation, the finite-horizon Erlang-C estimator, the two routing equilibria, the funnel stages and their budgets, complexity, determinism, the measured funnel sizes / timings / Spearman ρ / exhaustive-search comparison, limitations and references — is in **[docs/algorithm.md](docs/algorithm.md)** (Chinese: **[docs/algorithm.zh-CN.md](docs/algorithm.zh-CN.md)**). Every table in it is produced by `uv run python scripts/benchmark.py`.
+
+In one paragraph: the objective is $\min_L \sum_p N_p \bar W_p(L, x_p)$ over maximal layouts $L=(n_U,n_M,n_W,n_S,n_T)$ that fit the area budget; $\bar W_p$ is a simulation mean; the estimator is a surrogate; the funnel screens with one replication, ranks candidates with a few, and reports the best finalist after many. The guarantee is statistical and empirical, not exact — Section 5 of the notes says what can be missed.
 
 ## The model
 
@@ -223,7 +229,9 @@ demo/
   src/          style.css, body.html, i18n.js, engine.js, app.js
 index.html          redirect to demo/index.html (GitHub Pages root)
 scripts/build_demo.py
+scripts/benchmark.py   reproducible measurements behind docs/algorithm.md
 tests/          unit tests, queueing-theory checks against exact recursions, JS parity
+docs/algorithm.md, docs/algorithm.zh-CN.md   the optimisation method
 docs/demo.png, docs/demo-en.png   screenshots used by the READMEs
 ```
 

@@ -6,6 +6,7 @@
 
 [![CI](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml/badge.svg)](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml)
 [![在线演示](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-%E6%B5%8F%E8%A7%88%E5%99%A8%E7%9B%B4%E6%8E%A5%E7%8E%A9-1A1C1E)](https://stanleychanh.github.io/ToiletResearch/)
+[![算法说明](https://img.shields.io/badge/%E7%AE%97%E6%B3%95-%E6%9C%80%E4%BC%98%E5%8C%96%E6%96%B9%E6%B3%95%E8%AF%B4%E6%98%8E-1A1C1E)](docs/algorithm.zh-CN.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1A1C1E)](https://docs.astral.sh/uv/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A1C1E)](LICENSE)
 [![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
@@ -19,7 +20,7 @@
 
 - **直接玩**：用浏览器打开 [`demo/index.html`](demo/index.html)（或[在线演示](https://stanleychanh.github.io/ToiletResearch/)）。它是单个自包含文件——不用服务器、不用构建、不联网——内置中文 / English 切换。配置会写进链接：「复制链接」按钮给出的 URL 能原样重新打开你调好的场景。
 - **命令行**：`uv run toilet optimize --preset arena` 打印推荐布局、隔间与尿兜的取舍表以及候选排名。
-- 继续往下读，了解模型、你可以调的七个旋钮，以及为什么上面那个购物中心最后是 2 个尿兜、2 个男隔间、5 个女隔间、1 个共用隔间和 1 个潮汐隔间。
+- 继续往下读，了解模型、你可以调的七个旋钮，以及为什么上面那个购物中心最后是 2 个尿兜、2 个男隔间、5 个女隔间、1 个共用隔间和 1 个潮汐隔间。数学建模、四阶段求解器、复杂度与验证表见 [docs/algorithm.zh-CN.md](docs/algorithm.zh-CN.md)（English: [docs/algorithm.md](docs/algorithm.md)）。
 
 > 所有预设里的数字都是示意值，不是实测数据。这是一个用来探索权衡的排队论沙盒，不是建筑设计规范。
 
@@ -31,6 +32,7 @@
 - [你要配置的七件事](#你要配置的七件事)
 - [「最优」是什么意思](#最优是什么意思)
 - [求解流程](#求解流程)
+- [最优化算法说明](#最优化算法说明)
 - [模型](#模型)
 - [内置场景](#内置场景)
 - [命令行](#命令行)
@@ -90,17 +92,21 @@ uv run python -m http.server 8000     # 然后访问 http://localhost:8000/demo/
 
 ## 求解流程
 
-可行布局的数量是可控的——面积合理时从几百到几千个——但每个都认真仿真要成千上万的顾客。所以搜索做成一个漏斗：
+这是一个离散、带噪声的黑箱优化问题：五个整数计数定义布局；目标（全体人员的等待总时长）没有闭式解，因为顾客在队列之间自适应路由、服务时长服从对数正态；可行集是面积内几百到几千个极大布局。每个都认真仿真要成千上万顾客，所以求解器采用**四阶段筛选漏斗**——先用便宜的代理模型，最后才花仿真预算：
 
 1. **枚举**面积内所有极大布局（不会再剩下一个够放设施的空位）。
-2. **解析估算**每个布局：每类设施池用 Erlang-C，再加上「时段从空场开始」的修正（反射随机游走的暂态项），并用两次小规模二分求根来决定男性如何在尿兜和隔间之间分配、共用隔间如何在两条队之间分配。这一步足够快，可以给几千个布局打分，排序也足够准来做剪枝（与仿真对照 Spearman ρ ≈ 0.9）。
-3. **粗仿真**：估算靠前的约三分之一，每种做 1 次重复。
-4. **候选**：粗仿真靠前的几十种，每种做几次重复。
-5. **决赛**：排名前几的布局做更多次重复（每时段数万位顾客），带标准误排定名次。
+2. **解析估算**每个布局：每类设施池用 Erlang-C，因时段从空场开始而乘以反射布朗运动的精确暂态修正；再用两个 12 步二分求路由均衡（男性在尿兜与隔间之间的分流；共用隔间在两条隔间队之间的分配，直到两侧等待相等）。这一步足够快——686 个布局约 0.1 秒——排序也足够准来做剪枝：与单次重复仿真的秩相关 Spearman ρ ≈ 0.51–0.66（见算法说明的实测）。
+3. **粗仿真**：对扩宽后的筛选集合（估算前 30% 加上每个男隔间族、每个潮汐隔间族的最优布局）做每时段 1 次重复。
+4. **候选**：粗排前 K 名（默认 K=16，演示档 40），每种做几次重复。
+5. **决赛**：候选前 F 名（默认 5，演示档 8）做更多次重复（每时段 10–24 次，数万位顾客），带标准误排定名次。返回的是决赛中仿真得分最高者——永远是仿真分，从不是估算值。
 
-所有布局看到的是**同一批到达流**（公共随机数，mulberry32 按「时段 × 重复」播种），所以布局之间的差异不是不同客流带来的噪声。带潮汐隔间的布局还会逐时段选择把几个潮汐隔间划给女性。
+所有布局看到的是**同一批到达流**（公共随机数，mulberry32 按「时段 × 重复」播种），所以布局之间的差异不是不同客流带来的噪声；潮汐隔间逐时段决定划给女性的数量。一次求解约 2–13 秒。`--profile quick|default|high|demo` 用来在精度和速度之间取舍；`demo` 就是浏览器页面用的那份精确预算，同一种子下网页和命令行逐位一致。
 
-一次求解大概几秒。`--profile quick|default|high|demo` 用来在精度和速度之间取舍；`demo` 就是浏览器页面用的那份精确预算，所以同一种子下网页和命令行的结果逐位一致。
+## 最优化算法说明
+
+完整文档——问题定义与符号、有限时段的 Erlang-C 估算器、两个路由均衡、漏斗各阶段与预算档、复杂度、确定性、实测的漏斗规模 / 耗时 / Spearman ρ / 与穷举搜索的对比、局限与参考文献——见 **[docs/algorithm.zh-CN.md](docs/algorithm.zh-CN.md)**（English: **[docs/algorithm.md](docs/algorithm.md)**）。其中每张表都由 `uv run python scripts/benchmark.py` 生成。
+
+一段话概括：目标是在满足面积预算的极大布局 $L=(n_U,n_M,n_W,n_S,n_T)$ 上最小化 $\sum_p N_p \bar W_p(L, x_p)$；$\bar W_p$ 是仿真均值；估算器是代理模型；漏斗用 1 次重复筛选、几次重复排候选、多次重复定决赛。它的保证是统计性与经验性的，不是精确最优——算法说明第 5 节说明了可能漏掉什么。
 
 ## 模型
 
@@ -223,7 +229,9 @@ demo/
   src/          style.css、body.html、i18n.js、engine.js、app.js
 index.html      跳到 demo/index.html（GitHub Pages 根入口）
 scripts/build_demo.py
+scripts/benchmark.py   算法说明实测表用的基准脚本
 tests/          单元测试、与精确递推对照的排队论校验、JS 一致性
+docs/algorithm.md, docs/algorithm.zh-CN.md   最优化算法说明
 docs/demo.png, docs/demo-en.png  README 用的截图
 ```
 

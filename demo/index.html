@@ -649,6 +649,10 @@ input[type="range"].scrub { min-width: 0; }
     <summary data-i18n="assumptions">模型假设</summary>
     <ul id="assumption-list"></ul>
   </details>
+  <details>
+    <summary data-i18n="algorithm">求解算法</summary>
+    <ul id="algorithm-list"></ul>
+  </details>
   <p data-i18n="footer_cli">命令行与 Python 包见仓库 README；本页与它使用同一套模型和随机数。</p>
   <p data-i18n="footer_license">所有数字都是示意，用来探索权衡，不是设计规范。MIT 许可。</p>
 </footer>
@@ -761,6 +765,15 @@ window.LOO_I18N = {
       '所有预设数字都是示意值，不是实测数据。'
     ],
     footer_cli: '命令行与 Python 包见仓库 README；本页与它使用同一套模型和随机数，同一种子得到同一个答案。',
+    algorithm: '求解算法',
+    algorithm_list: [
+      '目标：最小化全体人员的等待时间之和 J = Σ N_p · W̄_p（人·秒/天），不按性别加权。',
+      '枚举面积内所有极大布局 (尿兜, 男隔间, 女隔间, 共用, 潮汐)，布局数随面积增长到几千个。',
+      '闭式估算：每类设施池用带有限时段修正的 Erlang-C（从空场起步的反射布朗运动暂态项），两次二分求男性分流与共用隔间分流，用来排序和剪枝——秩相关 ρ ≈ 0.5–0.66，仅作代理模型。',
+      '四阶段漏斗：估算前 30%（并按男隔间、潮汐隔间族补齐）→ 粗仿真 1 次重复 → 候选 K 个做几次重复 → 决赛 F 个做 10–24 次重复（每时段数万顾客）；最终答案永远来自仿真。',
+      '公共随机数：同一批到达流喂给所有布局（mulberry32，按「时段 × 重复」播种），布局间差异不是噪声。',
+      '完整推导、复杂度、实测基准（scripts/benchmark.py）与局限见仓库 docs/algorithm.zh-CN.md。'
+    ],
     jump: '跳到结果',
     jump_rec: '推荐', jump_replay: '回放', jump_tradeoff: '取舍', jump_rank: '排名', jump_cmp: '对比',
     copy_link: '复制当前配置链接',
@@ -898,6 +911,15 @@ window.LOO_I18N = {
       'Every preset number is illustrative, not measured.'
     ],
     footer_cli: 'The command line and the Python package are described in the README. This page runs the same model on the same random numbers: one seed, one answer.',
+    algorithm: 'How the solver works',
+    algorithm_list: [
+      'Objective: minimise the sum of everyone’s waiting time J = Σ N_p · W̄_p (person-seconds per day); no per-sex weighting.',
+      'Enumerate every maximal layout (urinals, men’s, women’s, shared, tidal) that fits; the count grows to thousands with the area.',
+      'Closed-form estimate: finite-horizon Erlang-C per pool (a reflected-Brownian transient for starting empty) plus two bisections for the men’s and shared-stall splits. Used only for ranking and pruning — Spearman ρ ≈ 0.5–0.66; a surrogate, not the answer.',
+      'Four-stage funnel: estimate top 30 % (plus the best of each men’s-stall and tidal-stall family) → rough simulation, 1 replication → K candidates with a few replications → F finalists with 10–24 replications (tens of thousands of visitors per period). The reported score is always a simulation score.',
+      'Common random numbers: every layout sees the same arrival streams (mulberry32, seeded per period and replication), so differences between layouts are not crowd noise.',
+      'Derivations, complexity, measured benchmarks (scripts/benchmark.py) and limitations: docs/algorithm.md in the repository.'
+    ],
     jump: 'Jump to results',
     jump_rec: 'Layout', jump_replay: 'Replay', jump_tradeoff: 'Trade-off', jump_rank: 'Ranking', jump_cmp: 'Compare',
     copy_link: 'Copy link to this configuration',
@@ -3061,6 +3083,7 @@ window.LOO_I18N = {
     document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
     document.querySelectorAll('[data-i18n-aria-label]').forEach((n) => n.setAttribute('aria-label', t(n.dataset.i18nAriaLabel)));
     $('#assumption-list').innerHTML = list('assumption_list').map((s) => '<li>' + esc(s) + '</li>').join('');
+    $('#algorithm-list').innerHTML = list('algorithm_list').map((s) => '<li>' + esc(s) + '</li>').join('');
     const sel = $('#preset');
     sel.innerHTML = PRESETS.map((p) => '<option value="' + esc(p.id) + '">' + esc(isZh() ? p.name_zh : p.name) + '</option>').join('');
     sel.value = state.presetId;
