@@ -1,0 +1,150 @@
+<a class="skip" href="#results" data-i18n="skip">跳到结果</a>
+
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <symbol id="pic-m" viewBox="0 0 20 30">
+      <circle cx="10" cy="4" r="3.6"/>
+      <rect x="4.6" y="8.6" width="10.8" height="11" rx="1.4"/>
+      <rect x="5.2" y="20.4" width="3.8" height="9.2"/>
+      <rect x="11" y="20.4" width="3.8" height="9.2"/>
+    </symbol>
+    <symbol id="pic-f" viewBox="0 0 20 30">
+      <circle cx="10" cy="4" r="3.6"/>
+      <path d="M10 8.4 17.6 22.4H2.4Z"/>
+      <rect x="5.8" y="23" width="3.4" height="6.6"/>
+      <rect x="10.8" y="23" width="3.4" height="6.6"/>
+    </symbol>
+    <symbol id="lock-closed" viewBox="0 0 16 16">
+      <path d="M5.5 7.2V5a2.5 2.5 0 0 1 5 0v2.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="3" y="7.2" width="10" height="6.8" rx="1.2"/>
+    </symbol>
+    <symbol id="lock-open" viewBox="0 0 16 16">
+      <path d="M5.5 7.2V5a2.5 2.5 0 0 1 4.7-1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="3" y="7.2" width="10" height="6.8" rx="1.2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="masthead" data-od-id="masthead">
+  <div class="masthead-inner">
+    <div class="sign" aria-hidden="true">
+      <svg viewBox="0 0 60 40" role="presentation">
+        <use href="#pic-m" x="6" y="5" width="20" height="30" fill="currentColor"/>
+        <use href="#pic-f" x="34" y="5" width="20" height="30" fill="currentColor"/>
+      </svg>
+      <span class="wc">WC</span>
+    </div>
+    <div class="masthead-text">
+      <h1 class="h1" data-i18n="title">厕位优化实验室</h1>
+      <p class="lead" data-i18n="lead">给定面积、客流和如厕时长，求各类隔间与尿兜各建几个，让所有人的等待时间之和最小。</p>
+    </div>
+    <div class="lang" role="group" aria-label="语言" data-i18n-aria-label="lang_group">
+      <button type="button" class="lang-btn" data-lang="zh" aria-pressed="true">中文</button>
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="controls" data-od-id="controls" aria-labelledby="controls-title">
+    <h2 id="controls-title" class="visually-hidden" data-i18n="controls_title">参数</h2>
+    <form id="controls" novalidate>
+      <fieldset>
+        <legend data-i18n="g_scene">场景</legend>
+        <div class="preset-row">
+          <div>
+            <label class="visually-hidden" for="preset" data-i18n="f_preset">场景预设</label>
+            <select id="preset"></select>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="reset" data-i18n="reset">恢复预设</button>
+        </div>
+        <p class="preset-desc" id="preset-desc"></p>
+        <details>
+          <summary data-i18n="periods_toggle">客流时段</summary>
+          <div class="table-wrap">
+            <table class="periods">
+              <thead>
+                <tr>
+                  <th class="c-name" scope="col" data-i18n="p_period">时段</th>
+                  <th class="c-num" scope="col" data-i18n="p_hours">小时</th>
+                  <th class="c-num" scope="col" data-i18n="p_rate">人/分钟</th>
+                  <th class="c-num" scope="col" data-i18n="p_women">女性%</th>
+                  <th scope="col"><span class="visually-hidden" data-i18n="p_remove">删除</span></th>
+                </tr>
+              </thead>
+              <tbody id="periods"></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="add-period" data-i18n="add_period">添加时段</button>
+        </details>
+      </fieldset>
+
+      <fieldset data-fields="flow"><legend data-i18n="g_flow">客流与男女比例</legend></fieldset>
+      <fieldset data-fields="space"><legend data-i18n="g_space">空间</legend></fieldset>
+      <fieldset data-fields="time"><legend data-i18n="g_time">如厕时长</legend></fieldset>
+      <fieldset data-fields="need"><legend data-i18n="g_need">谁需要隔间</legend></fieldset>
+      <fieldset data-fields="policy"><legend data-i18n="g_policy">灵活隔间</legend></fieldset>
+
+      <details>
+        <summary data-i18n="adv_toggle">高级</summary>
+        <fieldset data-fields="adv"></fieldset>
+      </details>
+
+      <div class="status">
+        <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </aside>
+
+  <main id="results" class="results" data-od-id="results" aria-busy="false">
+    <section aria-labelledby="rec-title" data-od-id="recommend">
+      <div class="section-head">
+        <h2 class="h2" id="rec-title" data-i18n="rec_title">推荐布局</h2>
+        <p class="meta" id="rec-meta"></p>
+      </div>
+      <div id="rec-body"></div>
+    </section>
+
+    <section aria-labelledby="replay-title" data-od-id="replay">
+      <div class="section-head">
+        <h2 class="h2" id="replay-title" data-i18n="replay_title">一天的回放</h2>
+        <p class="meta" data-i18n="replay_meta">各时段首尾相接连续仿真，排队会跨时段延续。</p>
+      </div>
+      <div id="replay-body"></div>
+    </section>
+
+    <section aria-labelledby="tradeoff-title" data-od-id="tradeoff">
+      <div class="section-head">
+        <h2 class="h2" id="tradeoff-title" data-i18n="tradeoff_title">隔间还是尿兜</h2>
+        <p class="meta" data-i18n="tradeoff_meta">每一列是「隔间总数」固定时的最优方案；点越高，估算的等待越长（对数刻度）。点一列可在回放里查看。</p>
+      </div>
+      <div id="tradeoff-body" class="tradeoff"></div>
+    </section>
+
+    <section aria-labelledby="rank-title" data-od-id="ranking">
+      <div class="section-head">
+        <h2 class="h2" id="rank-title" data-i18n="rank_title">候选方案</h2>
+        <p class="meta" data-i18n="rank_meta">经多轮仿真后的排名；标准误反映随机客流带来的不确定性。</p>
+      </div>
+      <div id="rank-body"></div>
+    </section>
+
+    <section aria-labelledby="cmp-title" data-od-id="compare">
+      <div class="section-head">
+        <h2 class="h2" id="cmp-title" data-i18n="cmp_title">共用和潮汐各值多少</h2>
+        <p class="meta" data-i18n="cmp_meta">同一栋楼、同样的客流，分别只允许固定男女、共用、潮汐，再看总等待时间。</p>
+      </div>
+      <div id="cmp-body"></div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer" data-od-id="footer">
+  <details>
+    <summary data-i18n="assumptions">模型假设</summary>
+    <ul id="assumption-list"></ul>
+  </details>
+  <p data-i18n="footer_cli">命令行与 Python 包见仓库 README；本页与它使用同一套模型和随机数。</p>
+  <p data-i18n="footer_license">所有数字都是示意，用来探索权衡，不是设计规范。MIT 许可。</p>
+</footer>
