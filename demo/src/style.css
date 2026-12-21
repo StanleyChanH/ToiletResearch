@@ -382,3 +382,99 @@ input[type="range"].scrub { min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .skel > div { animation: none; }
 }
+
+/* ---------- jump nav, preset chips, explain, summary ---------- */
+.jump {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-3);
+  background: color-mix(in oklch, var(--bg) 88%, transparent); backdrop-filter: blur(6px);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.jump-link {
+  font-family: var(--font-sign); font-size: var(--fs-caption); letter-spacing: 0.04em;
+  text-decoration: none; padding: 4px var(--space-2); border-radius: 3px; color: var(--muted);
+  border: 1px solid transparent; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.jump-link:hover { color: var(--fg); border-color: var(--border); }
+.jump-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.jump-copy { margin-left: auto; }
+.jump-msg { font-size: var(--fs-caption); color: var(--muted); min-height: 1em; }
+.preset-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.preset-chip {
+  border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+  border-radius: 999px; padding: 2px var(--space-3); min-height: 30px; font-size: var(--fs-caption);
+  font-family: var(--font-sign); letter-spacing: 0.02em; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.preset-chip:hover { border-color: var(--fg); }
+.preset-chip[aria-pressed="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.why { display: grid; gap: var(--space-1); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.why-title { font-family: var(--font-sign); font-size: var(--fs-caption); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.why-list li { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--fs-small); }
+.why-list li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); flex: none; transform: translateY(-1px); }
+.why-list li.w-shared::before { background: var(--flex); }
+.why-list li.w-tidal::before { background: linear-gradient(90deg, var(--men) 50%, var(--women) 50%); }
+.why-list li.w-men::before { background: var(--men); }
+.why-list li.w-women::before { background: var(--women); }
+
+.cmp-callout {
+  display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border-radius: var(--radius);
+  background: color-mix(in oklch, var(--fg) 6%, var(--surface)); border: 1px solid var(--border);
+  margin-bottom: var(--space-3); font-size: var(--fs-small);
+}
+.cmp-callout strong { font-family: var(--font-sign); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.rowlink { cursor: pointer; }
+.rowlink:hover td { background: color-mix(in oklch, var(--fg) 4%, transparent); }
+.rowlink.is-current td { background: var(--shade); }
+.rowlink td:first-child { white-space: nowrap; }
+
+/* playful, restrained motion: numbers roll in once, plates drop in, chart draws */
+@keyframes loo-pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes loo-drop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes loo-draw { from { stroke-dashoffset: var(--len, 1200); } to { stroke-dashoffset: 0; } }
+.results.is-fresh .plate-wrap g { animation: loo-drop 320ms var(--ease) both; }
+.results.is-fresh .kpi .value { animation: loo-pop 300ms var(--ease) both; }
+.results.is-fresh .kpi:nth-child(2) .value { animation-delay: 40ms; }
+.results.is-fresh .kpi:nth-child(3) .value { animation-delay: 80ms; }
+.results.is-fresh .kpi:nth-child(4) .value { animation-delay: 120ms; }
+.results.is-fresh .kpi:nth-child(5) .value { animation-delay: 160ms; }
+.results.is-fresh .kpi .label { animation: loo-pop 300ms var(--ease) both; animation-delay: 100ms; }
+.line-men, .line-women, .line-urinal { stroke-dasharray: 2400; stroke-dashoffset: 0; }
+.results.is-fresh .chart svg .line-men, .results.is-fresh .chart svg .line-women, .results.is-fresh .chart svg .line-urinal {
+  animation: loo-draw 700ms var(--ease) 120ms both;
+}
+@keyframes loo-flash { 0% { background: color-mix(in oklch, var(--flex) 40%, transparent); } 100% { background: transparent; } }
+.fx.is-switching { animation: loo-flash 520ms var(--ease) 1; }
+@media (prefers-reduced-motion: reduce) {
+  .results.is-fresh .plate-wrap g,
+  .results.is-fresh .kpi .value,
+  .results.is-fresh .kpi .label,
+  .results.is-fresh .chart svg .line-men,
+  .results.is-fresh .chart svg .line-women,
+  .results.is-fresh .chart svg .line-urinal,
+  .fx.is-switching { animation: none !important; stroke-dashoffset: 0; }
+}
+.card-share { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.replay-peak-row { display: inline-flex; gap: var(--space-1); }
+.util-strip { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--fs-caption); color: var(--muted); }
+.util-chip { display: inline-flex; align-items: center; gap: var(--space-1); }
+.util-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.util-chip.is-men i { background: var(--men); }
+.util-chip.is-women i { background: var(--women); }
+.util-chip.is-shared i { background: var(--flex); }
+.util-chip.is-urinal i { background: var(--fg); }
+@media (max-width: 560px) {
+  .jump { position: static; }
+  .jump-copy { margin-left: 0; }
+}
+
+/* ---------- polish: play icon, clickable fixtures, sticky targets ---------- */
+.ico { flex: none; }
+.btn .ico-pause, .btn.is-playing .ico-play { display: none; }
+.btn.is-playing .ico-pause { display: inline; }
+#results > section { scroll-margin-top: 72px; }
+.fx { cursor: pointer; }
+.fx:hover .stall, .fx:hover .urinal { stroke: var(--fg); stroke-width: 1.6; }
+.fx.is-switching .stall, .fx.is-switching .urinal { stroke: var(--flex-ink); stroke-width: 2.4; }
+@media (max-width: 1080px) { #results > section { scroll-margin-top: 12px; } }
+.jump-link[aria-current="true"] { color: var(--fg); border-color: var(--fg); }

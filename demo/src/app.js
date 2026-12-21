@@ -39,6 +39,8 @@
     status: { key: 'st_idle', vars: null, frac: 0 },
     cmp: null, cmpToken: 0, // the four-policy comparison
     replay: null,           // what the replay section shows
+    fresh: false,           // first paint after a solve (plays the entrance motion)
+    peakT: 0,               // busiest moment of the current replay, seconds
   };
 
   /* ---------- language ---------- */
@@ -360,10 +362,21 @@
   }
 
   /* ---------- presets, dirty flag, status ---------- */
+  function renderChips() {
+    $('#preset-chips').innerHTML = PRESETS.map((p) => '<button type="button" class="preset-chip" data-preset="' + esc(p.id) +
+      '" aria-pressed="' + String(p.id === state.presetId) + '">' + esc(isZh() ? p.name_zh : p.name) + '</button>').join('');
+    $('#preset-chips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.preset !== state.presetId || $('#reset').disabled === false) {
+        $('#preset').value = b.dataset.preset;
+        loadPreset(b.dataset.preset);
+      }
+    }));
+  }
   function renderDirty() {
     const p = presetById(state.presetId);
     const dirty = JSON.stringify(state.S) !== JSON.stringify(p);
     $('#reset').disabled = !dirty;
+    $('#preset-chips').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.presetId)));
     $('#preset-desc').innerHTML = esc(isZh() ? p.description_zh : p.description) +
       (dirty ? ' <span class="dirty">' + esc(t('dirty')) + '</span>' : '');
   }
@@ -422,6 +435,7 @@
       state.error = null;
       state.sol = res.value;
       state.replay = null;
+      state.fresh = true;
       renderResults();
       if (state.sol.ranking.length) {
         setStatus('st_done', { n: state.sol.n_layouts, o: state.sol.n_overloaded, t: state.sol.elapsed.toFixed(1) }, 1);
@@ -475,6 +489,11 @@
     renderRanking(sol);
     renderCompare();
     mountReplay(state.replay || { layout: sol.best.layout, tide: sol.best.tide, label: E.code(sol.best.layout), from: 'best' });
+    if (state.fresh) {
+      state.fresh = false;
+      $('#results').classList.add('is-fresh');
+      setTimeout(() => { const r = $('#results'); if (r) r.classList.remove('is-fresh'); }, 900);
+    }
   }
 
   /* ---------- drawing helpers ---------- */
@@ -568,6 +587,7 @@
           esc(best.tide[i] ? t('tide_to_women', { n: best.tide[i] }) : t('tide_to_men', { n: L.tidal_stalls - best.tide[i] })) + '</span>').join('') +
         '</div></div>';
     }
+    html += whyBlock(best, L, S);
     const per = S.demand.periods, expected = E.visitors(S);
     html += '<details class="per"><summary>' + esc(t('per_title')) + '</summary><div class="table-wrap"><table class="data"><thead><tr><th>' +
       esc(t('p_period')) + '</th><th>' + esc(t('th_arrivals')) + '</th><th>' + esc(t('kpi_men')) + '</th><th>' + esc(t('kpi_women')) + '</th><th>' +
@@ -579,6 +599,26 @@
         '</tr>').join('') +
       '</tbody></table></div></details>';
     $('#rec-body').innerHTML = html;
+  }
+
+  /* A plain-language reading of the recommendation: what the solver built, and why. */
+  function whyBlock(best, L, S) {
+    const items = [], split = crowdSplit(), k = S.space.stall_per_urinal;
+    const add = (cls, text) => items.push('<li class="' + cls + '">' + esc(text) + '</li>');
+    const totalArea = Math.max(E.cost(L, S), 0.001);
+    add('w-crowd', t('why_crowd', { v: fmtInt(best.visitors_per_day), m: fmtInt(split.men), w: fmtInt(split.women), f: Math.round(split.share * 100) }));
+    if (L.urinals) add('w-urinal', t('why_urinals', { n: L.urinals, p: Math.round(100 * L.urinals / totalArea) }));
+    if (L.shared_stalls) add('w-shared', t('why_shared', { n: L.shared_stalls }));
+    if (L.tidal_stalls) {
+      const tide = best.tide, mn = Math.min.apply(null, tide), mx = Math.max.apply(null, tide);
+      const desc = mn === mx ? t(mn === L.tidal_stalls ? 'why_tidal_const_w' : 'why_tidal_const_m')
+        : t('why_tidal_flip');
+      add('w-tidal', t('why_tidal', { n: L.tidal_stalls, desc }));
+    }
+    if (!L.male_stalls) add('w-men', t('why_men_none'));
+    if (!L.female_stalls) add('w-women', t('why_women_none'));
+    if (L.male_stalls && L.female_stalls) add('w-split', t('why_split_ok', { m: L.male_stalls, w: L.female_stalls }));
+    return '<div class="why"><div class="why-title">' + esc(t('why_title')) + '</div><ul class="why-list">' + items.join('') + '</ul></div>';
   }
 
   /* ---------- empty state ---------- */
@@ -642,6 +682,14 @@
     play.dur = dur; play.t = 0; play.shownT = -1;
     play.starts = day.starts;
     play.qlog = day.record.queue_log;
+    play.peakT = 0;
+    {
+      let peakLen = -1;
+      for (const e of day.record.queue_log) {
+        const total = e[1] + e[2] + e[3];
+        if (total > peakLen) { peakLen = total; play.peakT = e[0]; }
+      }
+    }
     const rec = day.record, ev = [];
     for (let i = 0; i < rec.start.length; i++) {
       if (rec.server[i] < 0) continue;
@@ -661,12 +709,14 @@
     const tag = isBest ? t('best_row') : spec.from === 'tradeoff' ? t('from_tradeoff') : t('rank_title');
     let html = '<div class="replay-head"><span class="code">' + esc(spec.label) + '</span><span class="tag">' + esc(tag) + '</span>' +
       (isBest ? '' : '<button type="button" class="btn btn-ghost btn-small" id="replay-back">' + esc(t('back_to_best')) + '</button>') + '</div>';
-    html += '<div class="replay-tools"><button type="button" class="btn" id="play-btn">' + esc(t('play')) + '</button>' +
+    html += '<div class="replay-tools"><button type="button" class="btn" id="play-btn"><svg class="ico" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path class="ico-play" d="M2 1l8 5-8 5z" fill="currentColor"/><path class="ico-pause" d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg><span>' + esc(t('play')) + '</span></button>' +
       '<label for="speed">' + esc(t('speed')) + ' <select id="speed">' +
       SPEEDS.map((s) => '<option value="' + s + '"' + (s === play.speed ? ' selected' : '') + '>' + s + '</option>').join('') +
       '</select> ' + esc(t('speed_unit')) + '</label>' +
       '<span class="clock" id="clock">' + fmtClock(0) + '</span>' +
-      '<input type="range" class="scrub grow" id="scrub" min="0" max="' + dur + '" step="0.5" value="0" aria-label="' + esc(t('clock_label')) + '"></div>';
+      '<input type="range" class="scrub grow" id="scrub" min="0" max="' + dur + '" step="0.5" value="0" aria-label="' + esc(t('clock_label')) + '">' +
+      '<span class="replay-peak-row"><button type="button" class="btn btn-ghost btn-small" id="jump-peak">' + esc(t('jump_peak')) + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-small" id="jump-start">' + esc(t('jump_start')) + '</button></span></div>';
     html += '<div class="floor">' + floorSvg(L, spec.tide.length ? spec.tide[0] : 0) + '</div>';
     html += '<div class="chart">' + chartSvg(day) + '</div>';
     html += '<div class="legend"><span><svg class="lock" width="14" height="14" aria-hidden="true"><use href="#lock-open"/></svg>' + esc(t('legend_free')) + '</span>' +
@@ -696,6 +746,21 @@
     play.maxX = Number(hitRect.getAttribute('x')) + Number(hitRect.getAttribute('width')) - 12;
     play.head.addEventListener('click', () => { if (play.running) pause(); else resume(); });
     $('#speed').addEventListener('change', (e) => { play.speed = Number(e.target.value); });
+    $('#jump-peak').addEventListener('click', () => { pause(); showAt(play.peakT); });
+    $('#jump-start').addEventListener('click', () => { pause(); showAt(0); });
+    body.querySelectorAll('.fx').forEach((g) => g.addEventListener('click', () => {
+      const j = Number(g.dataset.server), L2 = spec.layout;
+      const isUrinal = j < L2.urinals;
+      const kindLabel = isUrinal ? t('n_urinals') : (j < L2.urinals + L2.male_stalls ? t('n_men') :
+        j < L2.urinals + L2.male_stalls + L2.female_stalls ? t('n_women') :
+        j < L2.urinals + L2.male_stalls + L2.female_stalls + L2.shared_stalls ? t('n_shared') : t('n_tidal'));
+      const r = play.refs[j];
+      if (r) {
+        r.g.classList.add('is-switching');
+        setTimeout(() => r.g.classList.remove('is-switching'), 560);
+      }
+      play.clock.textContent = fmtClock(play.shownT) + ' \u00b7 ' + kindLabel;
+    }));
     play.scrub.addEventListener('input', () => { pause(); showAt(Number(play.scrub.value)); });
     const toTime = (e) => {
       const pt = chart.createSVGPoint();
@@ -719,22 +784,32 @@
     mountReplay({ layout: state.sol.best.layout, tide: state.sol.best.tide, label: E.code(state.sol.best.layout), from: 'best' });
   }
   function updateReplayPressed() {
+    const code = state.replay ? state.replay.label : null;
     document.querySelectorAll('button[data-layout]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(!!state.replay && b.dataset.layout === state.replay.label));
+      b.setAttribute('aria-pressed', String(!!code && b.dataset.layout === code));
     });
+    document.querySelectorAll('tr[data-layout]').forEach((tr) => {
+      tr.classList.toggle('is-current', !!code && tr.dataset.layout === code);
+    });
+  }
+  function paintPlayLabel() {
+    if (!play.head) return;
+    const label = play.head.querySelector('span');
+    if (label) label.textContent = t(play.running ? 'pause' : 'play');
+    play.head.classList.toggle('is-playing', play.running);
   }
   function pause() {
     if (!play.running) return;
     play.running = false;
     cancelAnimationFrame(play.raf);
-    play.head.textContent = t('play');
+    paintPlayLabel();
   }
   function resume() {
     if (play.running) return;
     if (play.t >= play.dur) { play.shownT = play.dur + 1; play.t = 0; }
     play.running = true;
     play.last = performance.now();
-    play.head.textContent = t('pause');
+    paintPlayLabel();
     play.raf = requestAnimationFrame(frame);
   }
   function frame(now) {
@@ -1023,20 +1098,32 @@
     return '<button type="button" class="btn btn-ghost btn-small" data-layout="' + esc(label) + '">' + esc(t('replay_this')) + '</button>';
   }
   function renderRanking(sol) {
+    const base = sol.ranking[0].wait_total_seconds || 1;
     const head = '<thead><tr><th>' + esc(t('th_layout')) + '</th><th>' + esc(t('th_men')) + '</th><th>' + esc(t('th_women')) + '</th><th>' +
-      esc(t('th_total')) + '</th><th>' + esc(t('th_mean')) + '</th><th>' + esc(t('th_action')) + '</th></tr></thead>';
+      esc(t('th_total')) + '</th><th>' + esc(t('rank_diff')) + '</th><th>' + esc(t('th_mean')) + '</th><th>' + esc(t('th_action')) + '</th></tr></thead>';
     const rows = sol.ranking.map((r, i) => {
-      const L = r.layout;
-      return '<tr' + (i ? '' : ' class="is-best"') + '><td><span class="layout-cell"><span class="mini">' + miniBar(L) + '</span><span class="code">' + E.code(L) + '</span>' +
+      const L = r.layout, d = r.wait_total_seconds / base - 1;
+      const delta = !i || Math.abs(d) < 0.005 ? '<span class="meta">' + (i ? esc(t('cmp_same')) : '\u2014') + '</span>'
+        : '<span class="' + (d < 0 ? 'delta-good' : 'delta-bad') + '">' + (d > 0 ? '+' : '') + (d * 100).toFixed(1) + '%</span>';
+      return '<tr class="rowlink' + (i ? '' : ' is-best') + '" data-layout="' + esc(E.code(L)) + '" tabindex="0" role="button" aria-label="' + esc(E.code(L) + ', ' + fmtSec(r.score)) + '">' +
+        '<td><span class="layout-cell"><span class="mini">' + miniBar(L) + '</span><span class="code">' + E.code(L) + '</span>' +
         (i ? '' : ' <span class="tag">' + esc(t('best_row')) + '</span>') + '</span></td>' +
         '<td class="num">' + fmtSec(r.wait_mean_male) + '</td><td class="num">' + fmtSec(r.wait_mean_female) + '</td>' +
         '<td class="num">' + fmtHours(r.wait_total_seconds / 3600) + ' ' + esc(t('person_hours')) + '</td>' +
+        '<td class="num">' + delta + '</td>' +
         '<td class="num">' + fmtSec(r.score) + ' ± ' + fmtSec(1.96 * r.se) + '</td>' +
         '<td class="act">' + replayButton(E.code(L)) + '</td></tr>';
     }).join('');
     $('#rank-body').innerHTML = '<div class="table-wrap"><table class="data">' + head + '<tbody>' + rows + '</tbody></table></div>' +
-      '<p class="meta">' + esc(t('rank_hint')) + '</p>';
-    $('#rank-body').querySelectorAll('button[data-layout]').forEach((b) => b.addEventListener('click', () => replayCode(b.dataset.layout)));
+      '<p class="meta">' + esc(t('rank_click_hint')) + '</p>';
+    const pick = (code) => replayCode(code);
+    $('#rank-body').querySelectorAll('button[data-layout]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); pick(b.dataset.layout); }));
+    $('#rank-body').querySelectorAll('tr.rowlink').forEach((tr) => {
+      tr.addEventListener('click', () => pick(tr.dataset.layout));
+      tr.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(tr.dataset.layout); }
+      });
+    });
   }
   function replayCode(code) {
     const r = (state.sol ? state.sol.ranking : []).find((x) => E.code(x.layout) === code);
@@ -1059,6 +1146,7 @@
     }
     const fixed = state.cmp[0].sol ? state.cmp[0].sol.best.wait_total_seconds : null;
     const running = state.cmp.findIndex((c) => c.pending) + 1;
+    const summary = compareSummary(state.cmp, fixed);
     const rows = state.cmp.map((c, i) => {
       let layout = '<span class="meta">' + esc(t('tt_infeasible')) + '</span>', total = '—', delta = '—', action = '';
       if (c.sol) {
@@ -1074,7 +1162,7 @@
       }
       return '<tr><td>' + esc(t(['pol_fixed', 'pol_shared', 'pol_tidal', 'pol_both'][i])) + '</td><td>' + layout + '</td><td class="num">' + total + '</td><td class="num">' + delta + '</td><td class="act">' + action + '</td></tr>';
     }).join('');
-    body.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(t('th_policy')) + '</th><th>' + esc(t('th_layout')) + '</th><th>' +
+    body.innerHTML = summary + '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(t('th_policy')) + '</th><th>' + esc(t('th_layout')) + '</th><th>' +
       esc(t('th_total')) + '</th><th>' + esc(t('cmp_delta')) + '</th><th>' + esc(t('th_action')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       (running ? '<p class="meta">' + esc(t('cmp_running', { i: running })) + '</p>' : '');
     body.querySelectorAll('button[data-layout]').forEach((b) => b.addEventListener('click', () => {
@@ -1083,6 +1171,28 @@
     }));
     updateReplayPressed();
   }
+  /* One sentence the reader can repeat: who wins, by how much. */
+  function compareSummary(cmp, fixed) {
+    if (!fixed || cmp.some((c) => c.pending)) return '';
+    const done = cmp.map((c) => !!c.sol);
+    if (!done[0] || !done[3]) return '';
+    const totals = cmp.map((c) => (c.sol ? c.sol.best.wait_total_seconds : null));
+    const names = t('pol_fixed') + ' / ' + t('pol_shared') + ' / ' + t('pol_tidal') + ' / ' + t('pol_both');
+    const best = Math.min.apply(null, totals.filter((x) => x !== null));
+    const pct = Math.round((fixed - best) / fixed * 100);
+    const hours = t('person_hours');
+    const fmtH = (x) => fmtHours(x / 3600);
+    let text;
+    if (pct < 2) text = t('cmp_summary_none');
+    else if (done[1] && done[2] && Math.abs(totals[1] - totals[3]) / totals[3] < 0.02 && Math.abs(totals[2] - totals[3]) / totals[3] < 0.02)
+      text = t('cmp_summary_level', { h: fmtH(totals[3]), p: pct });
+    else {
+      const win = totals[3] <= Math.min(totals[1] ?? Infinity, totals[2] ?? Infinity) ? t('pol_both') : (totals[1] <= (totals[2] ?? Infinity) ? t('pol_shared') : t('pol_tidal'));
+      text = t('cmp_summary_both', { best: win, p: pct, h: fmtH(best) });
+    }
+    return '<div class="cmp-callout" role="status"><strong>' + esc(text.split('\n')[0]) + '</strong><span class="meta">' + esc(names) + '</span></div>';
+  }
+
   function runCompare() {
     const myToken = ++state.cmpToken, S0 = state.S;
     const variants = [[false, false], [true, false], [false, true], [true, true]];
@@ -1139,22 +1249,92 @@
     dist.options[0].textContent = t('dist_lognormal');
     dist.options[1].textContent = t('dist_exponential');
     $('#f-distribution-l').textContent = t('f_dist');
+    renderChips();
     labelPeriods();
     paintStatus();
     if (state.error) renderError();
     else if (state.sol) renderResults();
   }
 
+  /* Keep the jump nav in step with the section in view. */
+  function initScrollSpy() {
+    const links = Array.from(document.querySelectorAll('.jump-link'));
+    if (!('IntersectionObserver' in window) || !links.length) return;
+    const map = new Map();
+    links.forEach((a) => { const el = document.querySelector(a.getAttribute('href')); if (el) map.set(el, a); });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.removeAttribute('aria-current'));
+        const a = map.get(e.target);
+        if (a) a.setAttribute('aria-current', 'true');
+      });
+    }, { rootMargin: '-70px 0px -65% 0px', threshold: 0 });
+    map.forEach((a, el) => io.observe(el));
+  }
+
+  /* ---------- shareable link ---------- */
+  function encodeScenario() {
+    try {
+      const json = JSON.stringify({ preset: state.presetId, S: state.S });
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (err) { return ''; }
+  }
+  function decodeScenario(raw) {
+    try {
+      const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (err) { return null; }
+  }
+  function copyShareLink() {
+    const msg = $('#copy-msg'), code = encodeScenario();
+    if (!code) { msg.textContent = t('link_copy_fail'); return; }
+    const base = location.href.split('#')[0];
+    const url = base + '#s=' + code;
+    const done = (ok) => { msg.textContent = ok ? t('link_copied') : t('link_copy_fail'); setTimeout(() => { if (msg.textContent === t('link_copied') || msg.textContent === t('link_copy_fail')) msg.textContent = ''; }, 2600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => done(true)).catch(() => done(false));
+    } else {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta);
+        ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
+      } catch (err) { done(false); }
+    }
+  }
+  function restoreFromHash() {
+    const m = /[#&]s=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    if (!m) return false;
+    const data = decodeScenario(m[1]);
+    if (!data || !data.S || !data.S.service || !data.S.demand || !data.S.space) return false;
+    try { E.validate(data.S); } catch (err) { return false; }
+    state.S = data.S;
+    state.presetId = presetById(data.preset).id;
+    state.replay = null;
+    return true;
+  }
+
   /* ---------- boot ---------- */
   function init() {
     buildForm();
     $('#preset').addEventListener('change', (e) => loadPreset(e.target.value));
+    $('#copy-link').addEventListener('click', copyShareLink);
+    initScrollSpy();
     $('#reset').addEventListener('click', () => loadPreset(state.presetId));
     $('#add-period').addEventListener('click', addPeriod);
     $('#controls').addEventListener('submit', (e) => e.preventDefault());
     document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    const restored = restoreFromHash();
     applyLang();
+    renderChips();
     syncForm();
+    if (restored) { $('#preset').value = state.presetId; state.replay = null; }
     runSolve();
   }
   init();

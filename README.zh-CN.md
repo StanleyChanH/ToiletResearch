@@ -4,9 +4,20 @@
 
 给定一块面积、一股客流和如厕时长，项目会穷举面积预算内所有「男隔间 / 女隔间 / 共用隔间 / 潮汐隔间 / 尿兜」的分配，仿真排队过程，找出**全体人员等待时间之和最小**的布局。
 
-![浏览器演示：购物中心场景的推荐布局，以及 09:25 的一天回放](docs/demo.png)
+[![CI](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml/badge.svg)](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml)
+[![在线演示](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-%E6%B5%8F%E8%A7%88%E5%99%A8%E7%9B%B4%E6%8E%A5%E7%8E%A9-1A1C1E)](https://stanleychanh.github.io/ToiletResearch/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1A1C1E)](https://docs.astral.sh/uv/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1A1C1E)](LICENSE)
+[![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
+[![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1A1C1E)](README.zh-CN.md)
 
-- **直接玩**：用浏览器打开 [`demo/index.html`](demo/index.html)。它是单个自包含文件——不用服务器、不用构建、不联网——内置中文 / English 切换。
+![浏览器演示：购物中心场景的推荐布局，以及一天回放](docs/demo.png)
+
+**在线演示：[stanleychanh.github.io/ToiletResearch](https://stanleychanh.github.io/ToiletResearch/)** · **English: [README.md](README.md)**
+
+> 先玩演示：选个场景、拖一下滑块，看队列回放和推荐布局怎么变；想自己算数时再用命令行。
+
+- **直接玩**：用浏览器打开 [`demo/index.html`](demo/index.html)（或[在线演示](https://stanleychanh.github.io/ToiletResearch/)）。它是单个自包含文件——不用服务器、不用构建、不联网——内置中文 / English 切换。配置会写进链接：「复制链接」按钮给出的 URL 能原样重新打开你调好的场景。
 - **命令行**：`uv run toilet optimize --preset arena` 打印推荐布局、隔间与尿兜的取舍表以及候选排名。
 - 继续往下读，了解模型、你可以调的七个旋钮，以及为什么上面那个购物中心最后是 2 个尿兜、2 个男隔间、5 个女隔间、1 个共用隔间和 1 个潮汐隔间。
 
@@ -176,7 +187,7 @@ print(round(analytic_layout(Layout(2, 2, 5, 1, 1), PRESETS["mall"])[0], 1), "s �
 
 - **直接来自 Python 包的预设和演示预算**，所以网页和命令行不会各自漂移；
 - **`engine.js`**，模型和求解器到 JavaScript 的逐行移植，连随机数生成器都一样。同一种子下它给出的推荐布局与 Python 相同——`tests/test_parity_js.py` 在若干「预设 × 预算」组合上校验这一点；
-- 界面：上面七个旋钮的设置面板（一个**女性占比**滑块，同时显示男女百分比和每天的人数；也能按时段分别设置人流比例；外加「高级」一栏）、画成一排门牌的推荐布局、一天的回放（按播放或拖时间轴；门锁变红、潮汐隔间换门牌、三条队慢慢变长）、「隔间还是尿兜」取舍图、候选布局排名，以及一键对比四种策略。
+- 界面：场景预设的快捷片、上面七个旋钮的设置面板（一个**女性占比**滑块，同时显示男女百分比和每天的人数；也能按时段分别设置人流比例；外加「高级」一栏）、吸顶的结果导航（推荐 · 回放 · 取舍 · 排名 · 对比）与「复制当前配置链接」按钮、画成一排门牌的推荐布局、一段大白话的「**这个布局在做什么**」（客流男女比例、尿兜占多少面积、共用和潮汐隔间各自在干什么）、一天的回放（按播放或拖时间轴；可跳到最挤时刻；门锁变红、潮汐隔间换门牌、三条队慢慢变长；点任意设施有提示）、「隔间还是尿兜」取舍图、可点击行的候选排名表（带与最佳的差距）、以及一键对比四种策略并给出一句结论。
 
 全部在浏览器里运行，什么也不会发出去。页面会记住你选的语言。
 
@@ -189,6 +200,12 @@ print(round(analytic_layout(Layout(2, 2, 5, 1, 1), PRESETS["mall"])[0], 1), "s �
 - **潮汐隔间在客流翻转时发光**——体育馆的一天里女性占比从上午的 45% 变成演唱会时的 80%，于是大部分隔间变成潮汐的——客流不翻转时则一文不值（购物中心的潮汐隔间全天都划给女性）。
 - **十五分钟的中场休息胜过一小时的精心规划**：体育场的问题是一次瞬时爆发，60 个位怎么分都压不住女队的队列。
 - **面积有一条「膝盖」。** 取舍图用对数刻度，因为每多一个隔间，等待大约降一个数量级，直到曲线变平；过了那个拐点，再加面积几乎什么也换不来。
+
+## 如果这个项目对你有用
+
+- ★ **给仓库点个 Star**，我会继续做更多这种排队论小玩具。
+- 有算错的场景、或者想要的新旋钮（比如清洁停用时间、无障碍隔间、儿童高度尿兜），欢迎开 issue。
+- 在线页面由 GitHub Pages 从 `main` 分支提供；根目录的 `index.html` 会跳到 `demo/index.html`。
 
 ## 项目结构
 
@@ -204,6 +221,7 @@ src/toilet_research/
 demo/
   index.html    生成的单文件演示（打开这个）
   src/          style.css、body.html、i18n.js、engine.js、app.js
+index.html      跳到 demo/index.html（GitHub Pages 根入口）
 scripts/build_demo.py
 tests/          单元测试、与精确递推对照的排队论校验、JS 一致性
 docs/demo.png

@@ -392,6 +392,102 @@ input[type="range"].scrub { min-width: 0; }
   .skel > div { animation: none; }
 }
 
+/* ---------- jump nav, preset chips, explain, summary ---------- */
+.jump {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-3);
+  background: color-mix(in oklch, var(--bg) 88%, transparent); backdrop-filter: blur(6px);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.jump-link {
+  font-family: var(--font-sign); font-size: var(--fs-caption); letter-spacing: 0.04em;
+  text-decoration: none; padding: 4px var(--space-2); border-radius: 3px; color: var(--muted);
+  border: 1px solid transparent; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.jump-link:hover { color: var(--fg); border-color: var(--border); }
+.jump-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.jump-copy { margin-left: auto; }
+.jump-msg { font-size: var(--fs-caption); color: var(--muted); min-height: 1em; }
+.preset-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.preset-chip {
+  border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+  border-radius: 999px; padding: 2px var(--space-3); min-height: 30px; font-size: var(--fs-caption);
+  font-family: var(--font-sign); letter-spacing: 0.02em; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.preset-chip:hover { border-color: var(--fg); }
+.preset-chip[aria-pressed="true"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.why { display: grid; gap: var(--space-1); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.why-title { font-family: var(--font-sign); font-size: var(--fs-caption); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.why-list li { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--fs-small); }
+.why-list li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); flex: none; transform: translateY(-1px); }
+.why-list li.w-shared::before { background: var(--flex); }
+.why-list li.w-tidal::before { background: linear-gradient(90deg, var(--men) 50%, var(--women) 50%); }
+.why-list li.w-men::before { background: var(--men); }
+.why-list li.w-women::before { background: var(--women); }
+
+.cmp-callout {
+  display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border-radius: var(--radius);
+  background: color-mix(in oklch, var(--fg) 6%, var(--surface)); border: 1px solid var(--border);
+  margin-bottom: var(--space-3); font-size: var(--fs-small);
+}
+.cmp-callout strong { font-family: var(--font-sign); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.rowlink { cursor: pointer; }
+.rowlink:hover td { background: color-mix(in oklch, var(--fg) 4%, transparent); }
+.rowlink.is-current td { background: var(--shade); }
+.rowlink td:first-child { white-space: nowrap; }
+
+/* playful, restrained motion: numbers roll in once, plates drop in, chart draws */
+@keyframes loo-pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes loo-drop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes loo-draw { from { stroke-dashoffset: var(--len, 1200); } to { stroke-dashoffset: 0; } }
+.results.is-fresh .plate-wrap g { animation: loo-drop 320ms var(--ease) both; }
+.results.is-fresh .kpi .value { animation: loo-pop 300ms var(--ease) both; }
+.results.is-fresh .kpi:nth-child(2) .value { animation-delay: 40ms; }
+.results.is-fresh .kpi:nth-child(3) .value { animation-delay: 80ms; }
+.results.is-fresh .kpi:nth-child(4) .value { animation-delay: 120ms; }
+.results.is-fresh .kpi:nth-child(5) .value { animation-delay: 160ms; }
+.results.is-fresh .kpi .label { animation: loo-pop 300ms var(--ease) both; animation-delay: 100ms; }
+.line-men, .line-women, .line-urinal { stroke-dasharray: 2400; stroke-dashoffset: 0; }
+.results.is-fresh .chart svg .line-men, .results.is-fresh .chart svg .line-women, .results.is-fresh .chart svg .line-urinal {
+  animation: loo-draw 700ms var(--ease) 120ms both;
+}
+@keyframes loo-flash { 0% { background: color-mix(in oklch, var(--flex) 40%, transparent); } 100% { background: transparent; } }
+.fx.is-switching { animation: loo-flash 520ms var(--ease) 1; }
+@media (prefers-reduced-motion: reduce) {
+  .results.is-fresh .plate-wrap g,
+  .results.is-fresh .kpi .value,
+  .results.is-fresh .kpi .label,
+  .results.is-fresh .chart svg .line-men,
+  .results.is-fresh .chart svg .line-women,
+  .results.is-fresh .chart svg .line-urinal,
+  .fx.is-switching { animation: none !important; stroke-dashoffset: 0; }
+}
+.card-share { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.replay-peak-row { display: inline-flex; gap: var(--space-1); }
+.util-strip { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--fs-caption); color: var(--muted); }
+.util-chip { display: inline-flex; align-items: center; gap: var(--space-1); }
+.util-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.util-chip.is-men i { background: var(--men); }
+.util-chip.is-women i { background: var(--women); }
+.util-chip.is-shared i { background: var(--flex); }
+.util-chip.is-urinal i { background: var(--fg); }
+@media (max-width: 560px) {
+  .jump { position: static; }
+  .jump-copy { margin-left: 0; }
+}
+
+/* ---------- polish: play icon, clickable fixtures, sticky targets ---------- */
+.ico { flex: none; }
+.btn .ico-pause, .btn.is-playing .ico-play { display: none; }
+.btn.is-playing .ico-pause { display: inline; }
+#results > section { scroll-margin-top: 72px; }
+.fx { cursor: pointer; }
+.fx:hover .stall, .fx:hover .urinal { stroke: var(--fg); stroke-width: 1.6; }
+.fx.is-switching .stall, .fx.is-switching .urinal { stroke: var(--flex-ink); stroke-width: 2.4; }
+@media (max-width: 1080px) { #results > section { scroll-margin-top: 12px; } }
+.jump-link[aria-current="true"] { color: var(--fg); border-color: var(--fg); }
+
 </style>
 </head>
 <body>
@@ -455,6 +551,7 @@ input[type="range"].scrub { min-width: 0; }
           </div>
           <button type="button" class="btn btn-ghost btn-small" id="reset" data-i18n="reset">恢复预设</button>
         </div>
+        <div class="preset-chips" id="preset-chips" role="group" data-i18n-aria-label="presets_label"></div>
         <p class="preset-desc" id="preset-desc"></p>
         <details>
           <summary data-i18n="periods_toggle">客流时段</summary>
@@ -495,6 +592,16 @@ input[type="range"].scrub { min-width: 0; }
   </aside>
 
   <main id="results" class="results" data-od-id="results" aria-busy="false">
+    <nav class="jump" id="jump" aria-label="结果导航" data-i18n-aria-label="jump" data-od-id="jump">
+      <a class="jump-link" href="#rec-title" data-i18n="jump_rec">推荐</a>
+      <a class="jump-link" href="#replay-title" data-i18n="jump_replay">回放</a>
+      <a class="jump-link" href="#tradeoff-title" data-i18n="jump_tradeoff">取舍</a>
+      <a class="jump-link" href="#rank-title" data-i18n="jump_rank">排名</a>
+      <a class="jump-link" href="#cmp-title" data-i18n="jump_cmp">对比</a>
+      <button type="button" class="btn btn-ghost btn-small jump-copy" id="copy-link" data-i18n="copy_link">复制当前配置链接</button>
+      <span class="jump-msg" id="copy-msg" role="status" aria-live="polite"></span>
+    </nav>
+
     <section aria-labelledby="rec-title" data-od-id="recommend">
       <div class="section-head">
         <h2 class="h2" id="rec-title" data-i18n="rec_title">推荐布局</h2>
@@ -632,7 +739,7 @@ window.LOO_I18N = {
     th_action: '操作', replay_this: '回放', best_row: '推荐', person_hours: '人·时',
     cmp_title: '共用和潮汐各值多少',
     cmp_meta: '同一栋楼、同样的客流，分别只允许固定男女、共用、潮汐，再看总等待时间。',
-    cmp_run: '运行对比', cmp_running: '正在对比 {i}/4…', cmp_ready: '每次要再求解三次，大约十几秒。',
+    cmp_run: '运行对比', cmp_running: '正在对比 {i}/4…', cmp_ready: '每次要再求解三次，大约十几秒。同一数据、同一随机种子，结论可复现。',
     th_policy: '策略', pol_fixed: '固定男女', pol_shared: '仅共用', pol_tidal: '仅潮汐', pol_both: '共用 + 潮汐',
     cmp_saved: '少 {p}%', cmp_worse: '多 {p}%', cmp_same: '持平',
     empty_title: '这个面积装不下当前客流',
@@ -654,6 +761,37 @@ window.LOO_I18N = {
       '所有预设数字都是示意值，不是实测数据。'
     ],
     footer_cli: '命令行与 Python 包见仓库 README；本页与它使用同一套模型和随机数，同一种子得到同一个答案。',
+    jump: '跳到结果',
+    jump_rec: '推荐', jump_replay: '回放', jump_tradeoff: '取舍', jump_rank: '排名', jump_cmp: '对比',
+    copy_link: '复制当前配置链接',
+    link_copied: '已复制链接',
+    link_copy_fail: '复制失败，请手动复制地址栏',
+    presets_label: '试试这几个场景',
+    why_title: '这个布局在做什么',
+    why_crowd: '每天约 {v} 位顾客：男性 {m}，女性 {w}（女 {f}%）',
+    why_urinals: '尿兜 {n} 个：只占 {p}% 的面积，服务大多数男性小便',
+    why_shared: '共用隔间 {n} 个：两条队谁等得久谁先用',
+    why_tidal: '潮汐隔间 {n} 个：{desc}',
+    why_tidal_const_w: '全天划给女性',
+    why_tidal_const_m: '全天划给男性',
+    why_tidal_flip: '有的时段划给女性、有的划给男性',
+    why_men_none: '男隔间 0 个：男性靠尿兜和共用隔间解决',
+    why_women_none: '女隔间 0 个：全靠共用和潮汐隔间',
+    why_split_ok: '男 {m} 个隔间 / 女 {w} 个隔间，按客流比例固定分配',
+    jump_peak: '跳到最挤时刻',
+    jump_start: '回到开始',
+    band_iron: '紧凑',
+    band_good: '推荐',
+    band_few: '偏紧',
+    rank_diff: '与最佳差',
+    rank_click_hint: '点任意一行切换上方回放。',
+    replay_click_hint: '点平面图里的门牌或拖时间轴都可以。',
+    util_caption: '一天各时段的设施利用率',
+    cmp_summary_none: '这个场景里，共用和潮汐都帮不上忙，固定男女已经够用。',
+    cmp_summary_one: '{name}把等待总时长压低了 {p}%（{h} 人·时/天），其余机制没有额外收益。',
+    cmp_summary_both: '{best}把等待总时长压低了 {p}%（{h} 人·时/天）。',
+    cmp_summary_level: '共用和潮汐都能把等待总时长压到 {h} 人·时/天，比固定男女低 {p}%。',
+    replay_speed_auto: '自动',
     footer_license: '所有数字都是示意，用来探索权衡，不是设计规范。MIT 许可。'
   },
   en: {
@@ -738,7 +876,7 @@ window.LOO_I18N = {
     th_action: 'Action', replay_this: 'Replay', best_row: 'Recommended', person_hours: 'person-h',
     cmp_title: 'What is sharing or tiding worth',
     cmp_meta: 'Same building, same crowd: allow only a fixed split, only shared stalls, only tidal stalls, or both, and compare the total wait.',
-    cmp_run: 'Run the comparison', cmp_running: 'Comparing {i}/4\u2026', cmp_ready: 'Three more solves; this takes a dozen seconds or so.',
+    cmp_run: 'Run the comparison', cmp_running: 'Comparing {i}/4\u2026', cmp_ready: 'Three more solves; this takes a dozen seconds or so. Same data and seed, so the verdict repeats.',
     th_policy: 'Policy', pol_fixed: 'Fixed split', pol_shared: 'Shared only', pol_tidal: 'Tidal only', pol_both: 'Shared + tidal',
     cmp_saved: '{p}% less', cmp_worse: '{p}% more', cmp_same: 'level',
     empty_title: 'This floor is too small for the crowd',
@@ -760,6 +898,37 @@ window.LOO_I18N = {
       'Every preset number is illustrative, not measured.'
     ],
     footer_cli: 'The command line and the Python package are described in the README. This page runs the same model on the same random numbers: one seed, one answer.',
+    jump: 'Jump to results',
+    jump_rec: 'Layout', jump_replay: 'Replay', jump_tradeoff: 'Trade-off', jump_rank: 'Ranking', jump_cmp: 'Compare',
+    copy_link: 'Copy link to this configuration',
+    link_copied: 'Link copied',
+    link_copy_fail: 'Copy failed — copy the address bar instead',
+    presets_label: 'Try a scenario',
+    why_title: 'What this layout does',
+    why_crowd: 'Daily crowd: about {v} people (men {m} · women {w}), {f}% women',
+    why_urinals: 'Urinals: {n}, only {p}% of the area, serving most men who urinate',
+    why_shared: 'Shared stalls: {n}, whoever waited longest goes first',
+    why_tidal: 'Tidal stalls: {n}, {desc}',
+    why_tidal_const_w: 'signed for women all day',
+    why_tidal_const_m: 'signed for men all day',
+    why_tidal_flip: 'signed for women in some periods and for men in others',
+    why_men_none: 'No men’s stalls: men use urinals and shared stalls',
+    why_women_none: 'No women’s stalls: shared and tidal stalls cover them',
+    why_split_ok: '{m} men’s and {w} women’s stalls, a fixed split scaled to the crowd',
+    jump_peak: 'Jump to the busiest moment',
+    jump_start: 'Back to the start',
+    band_iron: 'tight',
+    band_good: 'recommended',
+    band_few: 'crowded',
+    rank_diff: 'vs best',
+    rank_click_hint: 'Click any row to replay it above.',
+    replay_click_hint: 'Click a door plate in the floor plan, or drag the timeline.',
+    util_caption: 'Fixture utilisation through the day',
+    cmp_summary_none: 'Here sharing and tiding change nothing: a fixed split is already enough.',
+    cmp_summary_one: '{name} cuts the total waiting time by {p}% ({h} person-hours a day); the other mechanism adds nothing.',
+    cmp_summary_both: '{best} cuts the total waiting time by {p}% ({h} person-hours a day).',
+    cmp_summary_level: 'Sharing and tiding each bring the total to {h} person-hours a day, {p}% below a fixed split.',
+    replay_speed_auto: 'Auto',
     footer_license: 'Every number is illustrative \u2014 a way to explore the trade-offs, not a building code. MIT licence.'
   }
 };
@@ -1696,6 +1865,8 @@ window.LOO_I18N = {
     status: { key: 'st_idle', vars: null, frac: 0 },
     cmp: null, cmpToken: 0, // the four-policy comparison
     replay: null,           // what the replay section shows
+    fresh: false,           // first paint after a solve (plays the entrance motion)
+    peakT: 0,               // busiest moment of the current replay, seconds
   };
 
   /* ---------- language ---------- */
@@ -2017,10 +2188,21 @@ window.LOO_I18N = {
   }
 
   /* ---------- presets, dirty flag, status ---------- */
+  function renderChips() {
+    $('#preset-chips').innerHTML = PRESETS.map((p) => '<button type="button" class="preset-chip" data-preset="' + esc(p.id) +
+      '" aria-pressed="' + String(p.id === state.presetId) + '">' + esc(isZh() ? p.name_zh : p.name) + '</button>').join('');
+    $('#preset-chips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.preset !== state.presetId || $('#reset').disabled === false) {
+        $('#preset').value = b.dataset.preset;
+        loadPreset(b.dataset.preset);
+      }
+    }));
+  }
   function renderDirty() {
     const p = presetById(state.presetId);
     const dirty = JSON.stringify(state.S) !== JSON.stringify(p);
     $('#reset').disabled = !dirty;
+    $('#preset-chips').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.presetId)));
     $('#preset-desc').innerHTML = esc(isZh() ? p.description_zh : p.description) +
       (dirty ? ' <span class="dirty">' + esc(t('dirty')) + '</span>' : '');
   }
@@ -2079,6 +2261,7 @@ window.LOO_I18N = {
       state.error = null;
       state.sol = res.value;
       state.replay = null;
+      state.fresh = true;
       renderResults();
       if (state.sol.ranking.length) {
         setStatus('st_done', { n: state.sol.n_layouts, o: state.sol.n_overloaded, t: state.sol.elapsed.toFixed(1) }, 1);
@@ -2132,6 +2315,11 @@ window.LOO_I18N = {
     renderRanking(sol);
     renderCompare();
     mountReplay(state.replay || { layout: sol.best.layout, tide: sol.best.tide, label: E.code(sol.best.layout), from: 'best' });
+    if (state.fresh) {
+      state.fresh = false;
+      $('#results').classList.add('is-fresh');
+      setTimeout(() => { const r = $('#results'); if (r) r.classList.remove('is-fresh'); }, 900);
+    }
   }
 
   /* ---------- drawing helpers ---------- */
@@ -2225,6 +2413,7 @@ window.LOO_I18N = {
           esc(best.tide[i] ? t('tide_to_women', { n: best.tide[i] }) : t('tide_to_men', { n: L.tidal_stalls - best.tide[i] })) + '</span>').join('') +
         '</div></div>';
     }
+    html += whyBlock(best, L, S);
     const per = S.demand.periods, expected = E.visitors(S);
     html += '<details class="per"><summary>' + esc(t('per_title')) + '</summary><div class="table-wrap"><table class="data"><thead><tr><th>' +
       esc(t('p_period')) + '</th><th>' + esc(t('th_arrivals')) + '</th><th>' + esc(t('kpi_men')) + '</th><th>' + esc(t('kpi_women')) + '</th><th>' +
@@ -2236,6 +2425,26 @@ window.LOO_I18N = {
         '</tr>').join('') +
       '</tbody></table></div></details>';
     $('#rec-body').innerHTML = html;
+  }
+
+  /* A plain-language reading of the recommendation: what the solver built, and why. */
+  function whyBlock(best, L, S) {
+    const items = [], split = crowdSplit(), k = S.space.stall_per_urinal;
+    const add = (cls, text) => items.push('<li class="' + cls + '">' + esc(text) + '</li>');
+    const totalArea = Math.max(E.cost(L, S), 0.001);
+    add('w-crowd', t('why_crowd', { v: fmtInt(best.visitors_per_day), m: fmtInt(split.men), w: fmtInt(split.women), f: Math.round(split.share * 100) }));
+    if (L.urinals) add('w-urinal', t('why_urinals', { n: L.urinals, p: Math.round(100 * L.urinals / totalArea) }));
+    if (L.shared_stalls) add('w-shared', t('why_shared', { n: L.shared_stalls }));
+    if (L.tidal_stalls) {
+      const tide = best.tide, mn = Math.min.apply(null, tide), mx = Math.max.apply(null, tide);
+      const desc = mn === mx ? t(mn === L.tidal_stalls ? 'why_tidal_const_w' : 'why_tidal_const_m')
+        : t('why_tidal_flip');
+      add('w-tidal', t('why_tidal', { n: L.tidal_stalls, desc }));
+    }
+    if (!L.male_stalls) add('w-men', t('why_men_none'));
+    if (!L.female_stalls) add('w-women', t('why_women_none'));
+    if (L.male_stalls && L.female_stalls) add('w-split', t('why_split_ok', { m: L.male_stalls, w: L.female_stalls }));
+    return '<div class="why"><div class="why-title">' + esc(t('why_title')) + '</div><ul class="why-list">' + items.join('') + '</ul></div>';
   }
 
   /* ---------- empty state ---------- */
@@ -2299,6 +2508,14 @@ window.LOO_I18N = {
     play.dur = dur; play.t = 0; play.shownT = -1;
     play.starts = day.starts;
     play.qlog = day.record.queue_log;
+    play.peakT = 0;
+    {
+      let peakLen = -1;
+      for (const e of day.record.queue_log) {
+        const total = e[1] + e[2] + e[3];
+        if (total > peakLen) { peakLen = total; play.peakT = e[0]; }
+      }
+    }
     const rec = day.record, ev = [];
     for (let i = 0; i < rec.start.length; i++) {
       if (rec.server[i] < 0) continue;
@@ -2318,12 +2535,14 @@ window.LOO_I18N = {
     const tag = isBest ? t('best_row') : spec.from === 'tradeoff' ? t('from_tradeoff') : t('rank_title');
     let html = '<div class="replay-head"><span class="code">' + esc(spec.label) + '</span><span class="tag">' + esc(tag) + '</span>' +
       (isBest ? '' : '<button type="button" class="btn btn-ghost btn-small" id="replay-back">' + esc(t('back_to_best')) + '</button>') + '</div>';
-    html += '<div class="replay-tools"><button type="button" class="btn" id="play-btn">' + esc(t('play')) + '</button>' +
+    html += '<div class="replay-tools"><button type="button" class="btn" id="play-btn"><svg class="ico" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path class="ico-play" d="M2 1l8 5-8 5z" fill="currentColor"/><path class="ico-pause" d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg><span>' + esc(t('play')) + '</span></button>' +
       '<label for="speed">' + esc(t('speed')) + ' <select id="speed">' +
       SPEEDS.map((s) => '<option value="' + s + '"' + (s === play.speed ? ' selected' : '') + '>' + s + '</option>').join('') +
       '</select> ' + esc(t('speed_unit')) + '</label>' +
       '<span class="clock" id="clock">' + fmtClock(0) + '</span>' +
-      '<input type="range" class="scrub grow" id="scrub" min="0" max="' + dur + '" step="0.5" value="0" aria-label="' + esc(t('clock_label')) + '"></div>';
+      '<input type="range" class="scrub grow" id="scrub" min="0" max="' + dur + '" step="0.5" value="0" aria-label="' + esc(t('clock_label')) + '">' +
+      '<span class="replay-peak-row"><button type="button" class="btn btn-ghost btn-small" id="jump-peak">' + esc(t('jump_peak')) + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-small" id="jump-start">' + esc(t('jump_start')) + '</button></span></div>';
     html += '<div class="floor">' + floorSvg(L, spec.tide.length ? spec.tide[0] : 0) + '</div>';
     html += '<div class="chart">' + chartSvg(day) + '</div>';
     html += '<div class="legend"><span><svg class="lock" width="14" height="14" aria-hidden="true"><use href="#lock-open"/></svg>' + esc(t('legend_free')) + '</span>' +
@@ -2353,6 +2572,21 @@ window.LOO_I18N = {
     play.maxX = Number(hitRect.getAttribute('x')) + Number(hitRect.getAttribute('width')) - 12;
     play.head.addEventListener('click', () => { if (play.running) pause(); else resume(); });
     $('#speed').addEventListener('change', (e) => { play.speed = Number(e.target.value); });
+    $('#jump-peak').addEventListener('click', () => { pause(); showAt(play.peakT); });
+    $('#jump-start').addEventListener('click', () => { pause(); showAt(0); });
+    body.querySelectorAll('.fx').forEach((g) => g.addEventListener('click', () => {
+      const j = Number(g.dataset.server), L2 = spec.layout;
+      const isUrinal = j < L2.urinals;
+      const kindLabel = isUrinal ? t('n_urinals') : (j < L2.urinals + L2.male_stalls ? t('n_men') :
+        j < L2.urinals + L2.male_stalls + L2.female_stalls ? t('n_women') :
+        j < L2.urinals + L2.male_stalls + L2.female_stalls + L2.shared_stalls ? t('n_shared') : t('n_tidal'));
+      const r = play.refs[j];
+      if (r) {
+        r.g.classList.add('is-switching');
+        setTimeout(() => r.g.classList.remove('is-switching'), 560);
+      }
+      play.clock.textContent = fmtClock(play.shownT) + ' \u00b7 ' + kindLabel;
+    }));
     play.scrub.addEventListener('input', () => { pause(); showAt(Number(play.scrub.value)); });
     const toTime = (e) => {
       const pt = chart.createSVGPoint();
@@ -2376,22 +2610,32 @@ window.LOO_I18N = {
     mountReplay({ layout: state.sol.best.layout, tide: state.sol.best.tide, label: E.code(state.sol.best.layout), from: 'best' });
   }
   function updateReplayPressed() {
+    const code = state.replay ? state.replay.label : null;
     document.querySelectorAll('button[data-layout]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(!!state.replay && b.dataset.layout === state.replay.label));
+      b.setAttribute('aria-pressed', String(!!code && b.dataset.layout === code));
     });
+    document.querySelectorAll('tr[data-layout]').forEach((tr) => {
+      tr.classList.toggle('is-current', !!code && tr.dataset.layout === code);
+    });
+  }
+  function paintPlayLabel() {
+    if (!play.head) return;
+    const label = play.head.querySelector('span');
+    if (label) label.textContent = t(play.running ? 'pause' : 'play');
+    play.head.classList.toggle('is-playing', play.running);
   }
   function pause() {
     if (!play.running) return;
     play.running = false;
     cancelAnimationFrame(play.raf);
-    play.head.textContent = t('play');
+    paintPlayLabel();
   }
   function resume() {
     if (play.running) return;
     if (play.t >= play.dur) { play.shownT = play.dur + 1; play.t = 0; }
     play.running = true;
     play.last = performance.now();
-    play.head.textContent = t('pause');
+    paintPlayLabel();
     play.raf = requestAnimationFrame(frame);
   }
   function frame(now) {
@@ -2680,20 +2924,32 @@ window.LOO_I18N = {
     return '<button type="button" class="btn btn-ghost btn-small" data-layout="' + esc(label) + '">' + esc(t('replay_this')) + '</button>';
   }
   function renderRanking(sol) {
+    const base = sol.ranking[0].wait_total_seconds || 1;
     const head = '<thead><tr><th>' + esc(t('th_layout')) + '</th><th>' + esc(t('th_men')) + '</th><th>' + esc(t('th_women')) + '</th><th>' +
-      esc(t('th_total')) + '</th><th>' + esc(t('th_mean')) + '</th><th>' + esc(t('th_action')) + '</th></tr></thead>';
+      esc(t('th_total')) + '</th><th>' + esc(t('rank_diff')) + '</th><th>' + esc(t('th_mean')) + '</th><th>' + esc(t('th_action')) + '</th></tr></thead>';
     const rows = sol.ranking.map((r, i) => {
-      const L = r.layout;
-      return '<tr' + (i ? '' : ' class="is-best"') + '><td><span class="layout-cell"><span class="mini">' + miniBar(L) + '</span><span class="code">' + E.code(L) + '</span>' +
+      const L = r.layout, d = r.wait_total_seconds / base - 1;
+      const delta = !i || Math.abs(d) < 0.005 ? '<span class="meta">' + (i ? esc(t('cmp_same')) : '\u2014') + '</span>'
+        : '<span class="' + (d < 0 ? 'delta-good' : 'delta-bad') + '">' + (d > 0 ? '+' : '') + (d * 100).toFixed(1) + '%</span>';
+      return '<tr class="rowlink' + (i ? '' : ' is-best') + '" data-layout="' + esc(E.code(L)) + '" tabindex="0" role="button" aria-label="' + esc(E.code(L) + ', ' + fmtSec(r.score)) + '">' +
+        '<td><span class="layout-cell"><span class="mini">' + miniBar(L) + '</span><span class="code">' + E.code(L) + '</span>' +
         (i ? '' : ' <span class="tag">' + esc(t('best_row')) + '</span>') + '</span></td>' +
         '<td class="num">' + fmtSec(r.wait_mean_male) + '</td><td class="num">' + fmtSec(r.wait_mean_female) + '</td>' +
         '<td class="num">' + fmtHours(r.wait_total_seconds / 3600) + ' ' + esc(t('person_hours')) + '</td>' +
+        '<td class="num">' + delta + '</td>' +
         '<td class="num">' + fmtSec(r.score) + ' ± ' + fmtSec(1.96 * r.se) + '</td>' +
         '<td class="act">' + replayButton(E.code(L)) + '</td></tr>';
     }).join('');
     $('#rank-body').innerHTML = '<div class="table-wrap"><table class="data">' + head + '<tbody>' + rows + '</tbody></table></div>' +
-      '<p class="meta">' + esc(t('rank_hint')) + '</p>';
-    $('#rank-body').querySelectorAll('button[data-layout]').forEach((b) => b.addEventListener('click', () => replayCode(b.dataset.layout)));
+      '<p class="meta">' + esc(t('rank_click_hint')) + '</p>';
+    const pick = (code) => replayCode(code);
+    $('#rank-body').querySelectorAll('button[data-layout]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); pick(b.dataset.layout); }));
+    $('#rank-body').querySelectorAll('tr.rowlink').forEach((tr) => {
+      tr.addEventListener('click', () => pick(tr.dataset.layout));
+      tr.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(tr.dataset.layout); }
+      });
+    });
   }
   function replayCode(code) {
     const r = (state.sol ? state.sol.ranking : []).find((x) => E.code(x.layout) === code);
@@ -2716,6 +2972,7 @@ window.LOO_I18N = {
     }
     const fixed = state.cmp[0].sol ? state.cmp[0].sol.best.wait_total_seconds : null;
     const running = state.cmp.findIndex((c) => c.pending) + 1;
+    const summary = compareSummary(state.cmp, fixed);
     const rows = state.cmp.map((c, i) => {
       let layout = '<span class="meta">' + esc(t('tt_infeasible')) + '</span>', total = '—', delta = '—', action = '';
       if (c.sol) {
@@ -2731,7 +2988,7 @@ window.LOO_I18N = {
       }
       return '<tr><td>' + esc(t(['pol_fixed', 'pol_shared', 'pol_tidal', 'pol_both'][i])) + '</td><td>' + layout + '</td><td class="num">' + total + '</td><td class="num">' + delta + '</td><td class="act">' + action + '</td></tr>';
     }).join('');
-    body.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(t('th_policy')) + '</th><th>' + esc(t('th_layout')) + '</th><th>' +
+    body.innerHTML = summary + '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(t('th_policy')) + '</th><th>' + esc(t('th_layout')) + '</th><th>' +
       esc(t('th_total')) + '</th><th>' + esc(t('cmp_delta')) + '</th><th>' + esc(t('th_action')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       (running ? '<p class="meta">' + esc(t('cmp_running', { i: running })) + '</p>' : '');
     body.querySelectorAll('button[data-layout]').forEach((b) => b.addEventListener('click', () => {
@@ -2740,6 +2997,28 @@ window.LOO_I18N = {
     }));
     updateReplayPressed();
   }
+  /* One sentence the reader can repeat: who wins, by how much. */
+  function compareSummary(cmp, fixed) {
+    if (!fixed || cmp.some((c) => c.pending)) return '';
+    const done = cmp.map((c) => !!c.sol);
+    if (!done[0] || !done[3]) return '';
+    const totals = cmp.map((c) => (c.sol ? c.sol.best.wait_total_seconds : null));
+    const names = t('pol_fixed') + ' / ' + t('pol_shared') + ' / ' + t('pol_tidal') + ' / ' + t('pol_both');
+    const best = Math.min.apply(null, totals.filter((x) => x !== null));
+    const pct = Math.round((fixed - best) / fixed * 100);
+    const hours = t('person_hours');
+    const fmtH = (x) => fmtHours(x / 3600);
+    let text;
+    if (pct < 2) text = t('cmp_summary_none');
+    else if (done[1] && done[2] && Math.abs(totals[1] - totals[3]) / totals[3] < 0.02 && Math.abs(totals[2] - totals[3]) / totals[3] < 0.02)
+      text = t('cmp_summary_level', { h: fmtH(totals[3]), p: pct });
+    else {
+      const win = totals[3] <= Math.min(totals[1] ?? Infinity, totals[2] ?? Infinity) ? t('pol_both') : (totals[1] <= (totals[2] ?? Infinity) ? t('pol_shared') : t('pol_tidal'));
+      text = t('cmp_summary_both', { best: win, p: pct, h: fmtH(best) });
+    }
+    return '<div class="cmp-callout" role="status"><strong>' + esc(text.split('\n')[0]) + '</strong><span class="meta">' + esc(names) + '</span></div>';
+  }
+
   function runCompare() {
     const myToken = ++state.cmpToken, S0 = state.S;
     const variants = [[false, false], [true, false], [false, true], [true, true]];
@@ -2796,22 +3075,92 @@ window.LOO_I18N = {
     dist.options[0].textContent = t('dist_lognormal');
     dist.options[1].textContent = t('dist_exponential');
     $('#f-distribution-l').textContent = t('f_dist');
+    renderChips();
     labelPeriods();
     paintStatus();
     if (state.error) renderError();
     else if (state.sol) renderResults();
   }
 
+  /* Keep the jump nav in step with the section in view. */
+  function initScrollSpy() {
+    const links = Array.from(document.querySelectorAll('.jump-link'));
+    if (!('IntersectionObserver' in window) || !links.length) return;
+    const map = new Map();
+    links.forEach((a) => { const el = document.querySelector(a.getAttribute('href')); if (el) map.set(el, a); });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.removeAttribute('aria-current'));
+        const a = map.get(e.target);
+        if (a) a.setAttribute('aria-current', 'true');
+      });
+    }, { rootMargin: '-70px 0px -65% 0px', threshold: 0 });
+    map.forEach((a, el) => io.observe(el));
+  }
+
+  /* ---------- shareable link ---------- */
+  function encodeScenario() {
+    try {
+      const json = JSON.stringify({ preset: state.presetId, S: state.S });
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (err) { return ''; }
+  }
+  function decodeScenario(raw) {
+    try {
+      const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (err) { return null; }
+  }
+  function copyShareLink() {
+    const msg = $('#copy-msg'), code = encodeScenario();
+    if (!code) { msg.textContent = t('link_copy_fail'); return; }
+    const base = location.href.split('#')[0];
+    const url = base + '#s=' + code;
+    const done = (ok) => { msg.textContent = ok ? t('link_copied') : t('link_copy_fail'); setTimeout(() => { if (msg.textContent === t('link_copied') || msg.textContent === t('link_copy_fail')) msg.textContent = ''; }, 2600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => done(true)).catch(() => done(false));
+    } else {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta);
+        ta.select(); const ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
+      } catch (err) { done(false); }
+    }
+  }
+  function restoreFromHash() {
+    const m = /[#&]s=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    if (!m) return false;
+    const data = decodeScenario(m[1]);
+    if (!data || !data.S || !data.S.service || !data.S.demand || !data.S.space) return false;
+    try { E.validate(data.S); } catch (err) { return false; }
+    state.S = data.S;
+    state.presetId = presetById(data.preset).id;
+    state.replay = null;
+    return true;
+  }
+
   /* ---------- boot ---------- */
   function init() {
     buildForm();
     $('#preset').addEventListener('change', (e) => loadPreset(e.target.value));
+    $('#copy-link').addEventListener('click', copyShareLink);
+    initScrollSpy();
     $('#reset').addEventListener('click', () => loadPreset(state.presetId));
     $('#add-period').addEventListener('click', addPeriod);
     $('#controls').addEventListener('submit', (e) => e.preventDefault());
     document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    const restored = restoreFromHash();
     applyLang();
+    renderChips();
     syncForm();
+    if (restored) { $('#preset').value = state.presetId; state.replay = null; }
     runSolve();
   }
   init();

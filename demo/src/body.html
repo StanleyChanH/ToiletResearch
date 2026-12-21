@@ -58,6 +58,7 @@
           </div>
           <button type="button" class="btn btn-ghost btn-small" id="reset" data-i18n="reset">恢复预设</button>
         </div>
+        <div class="preset-chips" id="preset-chips" role="group" data-i18n-aria-label="presets_label"></div>
         <p class="preset-desc" id="preset-desc"></p>
         <details>
           <summary data-i18n="periods_toggle">客流时段</summary>
@@ -98,6 +99,16 @@
   </aside>
 
   <main id="results" class="results" data-od-id="results" aria-busy="false">
+    <nav class="jump" id="jump" aria-label="结果导航" data-i18n-aria-label="jump" data-od-id="jump">
+      <a class="jump-link" href="#rec-title" data-i18n="jump_rec">推荐</a>
+      <a class="jump-link" href="#replay-title" data-i18n="jump_replay">回放</a>
+      <a class="jump-link" href="#tradeoff-title" data-i18n="jump_tradeoff">取舍</a>
+      <a class="jump-link" href="#rank-title" data-i18n="jump_rank">排名</a>
+      <a class="jump-link" href="#cmp-title" data-i18n="jump_cmp">对比</a>
+      <button type="button" class="btn btn-ghost btn-small jump-copy" id="copy-link" data-i18n="copy_link">复制当前配置链接</button>
+      <span class="jump-msg" id="copy-msg" role="status" aria-live="polite"></span>
+    </nav>
+
     <section aria-labelledby="rec-title" data-od-id="recommend">
       <div class="section-head">
         <h2 class="h2" id="rec-title" data-i18n="rec_title">推荐布局</h2>

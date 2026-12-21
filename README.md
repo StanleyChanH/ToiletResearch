@@ -4,9 +4,20 @@
 
 Give this project a floor area, a crowd and how long visits take. It searches every way to split the area between *men's stalls*, *women's stalls*, *shared stalls*, *tidal (switchable) stalls* and *urinals*, simulates the queues, and recommends the layout with the **smallest total waiting time for everybody**.
 
+[![CI](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml/badge.svg)](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml)
+[![Play the live demo](https://img.shields.io/badge/demo-play%20in%20your%20browser-1A1C1E)](https://stanleychanh.github.io/ToiletResearch/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1A1C1E)](https://docs.astral.sh/uv/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1A1C1E)](LICENSE)
+[![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
+[![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1A1C1E)](README.zh-CN.md)
+
 ![The browser demo: a recommended layout for a shopping mall, and a replay of the day at 09:25](docs/demo.png)
 
-- **Play with it:** open [`demo/index.html`](demo/index.html) in a browser. It is a single self-contained file — no server, no build step, no network — in Chinese and English.
+**Live demo: [stanleychanh.github.io/ToiletResearch](https://stanleychanh.github.io/ToiletResearch/)** · **中文说明: [README.zh-CN.md](README.zh-CN.md)**
+
+> Try the demo first: pick a scenario, drag a slider, watch the queues replay and see the recommended layout change. Then run the CLI if you want the numbers for yourself.
+
+- **Play with it:** open [`demo/index.html`](demo/index.html) in a browser (or the [live demo](https://stanleychanh.github.io/ToiletResearch/)). It is a single self-contained file — no server, no build step, no network — in Chinese and English. The settings live in the link: the “Copy link” button gives you a URL that reopens exactly the scenario you built.
 - **Script it:** `uv run toilet optimize --preset arena` prints a report with the recommended layout, the stalls-versus-urinals trade-off and the runner-up layouts.
 - **Read on** for the model, the seven knobs you can turn, and why the mall above ends up with two urinals, two men's stalls, five women's stalls, one shared stall and one tidal stall.
 
@@ -176,7 +187,7 @@ print(round(analytic_layout(Layout(2, 2, 5, 1, 1), PRESETS["mall"])[0], 1), "s e
 
 - **the presets and the demo budget, straight from the Python package**, so the page and the CLI cannot drift apart;
 - **`engine.js`**, a line-by-line port of the model and solver to JavaScript, down to the random-number generator. With the same seed it returns the same recommended layout as Python — `tests/test_parity_js.py` checks this on several preset/budget pairs;
-- the interface: a settings panel for the seven knobs above (a single **women's share** slider showing men's/women's percentages and daily head-counts, crowd-by-period editing for time-varying ratios, and an "advanced" section), the recommended layout drawn as a row of door plates, a replay of a whole day (press play or scrub the timeline; locks turn red, the tidal stall changes its sign, the three queues fill up), the stalls-versus-urinals trade-off chart, the ranked alternatives, and a one-click comparison of the four policies.
+- the interface: scenario preset chips and a settings panel for the seven knobs above (a single **women's share** slider showing men's/women's percentages and daily head-counts, crowd-by-period editing for time-varying ratios, and an "advanced" section), a sticky results nav (layout · replay · trade-off · ranking · comparison) with a **Copy link** button, the recommended layout drawn as a row of door plates, a plain-language **“what this layout does”** list (crowd split, how much area the urinals take, what the shared and tidal stalls are doing), a replay of a whole day (press play or scrub the timeline; jump to the busiest moment; locks turn red, the tidal stall changes its sign, the three queues fill up; click any fixture), the stalls-versus-urinals trade-off chart, a clickable ranked table with each runner-up's gap to the best, and a one-click comparison of the four policies with a one-sentence verdict.
 
 Everything runs in the browser; nothing is sent anywhere. The page remembers your language choice.
 
@@ -189,6 +200,12 @@ A few things the sandbox makes visible:
 - **Tidal stalls shine when the crowd flips** — the arena's day is 45 % women in the morning and 80 % at the concert, so most stalls become switchable — and are worth nothing when it does not (the mall's tide stays "women" all day).
 - **Fifteen minutes of half-time beat an hour of careful planning**: the stadium's problem is a single burst, and no split of 60 footprints keeps the women's queue short there.
 - **Area has a knee.** The trade-off chart is on a log scale because the wait falls by a factor of ten with every extra stall until it flattens; after the knee, more area buys almost nothing.
+
+## If this was useful
+
+- ★ **Star the repository** if you want more queueing-theory toys like this.
+- Open an issue with a scenario we got wrong or a knob you want (e.g. cleaning downtime, accessibility stalls, child-height urinals).
+- The live page is served from `main` by GitHub Pages; `index.html` at the root redirects to `demo/index.html`.
 
 ## Project layout
 
@@ -204,6 +221,7 @@ src/toilet_research/
 demo/
   index.html    generated single-file demo (open this)
   src/          style.css, body.html, i18n.js, engine.js, app.js
+index.html          redirect to demo/index.html (GitHub Pages root)
 scripts/build_demo.py
 tests/          unit tests, queueing-theory checks against exact recursions, JS parity
 docs/demo.png
