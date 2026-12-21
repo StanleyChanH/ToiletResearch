@@ -11,7 +11,7 @@ Give this project a floor area, a crowd and how long visits take. It searches ev
 [![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
 [![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1A1C1E)](README.zh-CN.md)
 
-![The browser demo: a recommended layout for a shopping mall, and a replay of the day at 09:25](docs/demo.png)
+![The browser demo in English: the recommended layout for a shopping mall, with the day's replay below](docs/demo-en.png)
 
 **Live demo: [stanleychanh.github.io/ToiletResearch](https://stanleychanh.github.io/ToiletResearch/)** · **中文说明: [README.zh-CN.md](README.zh-CN.md)**
 
@@ -224,7 +224,7 @@ demo/
 index.html          redirect to demo/index.html (GitHub Pages root)
 scripts/build_demo.py
 tests/          unit tests, queueing-theory checks against exact recursions, JS parity
-docs/demo.png
+docs/demo.png, docs/demo-en.png   screenshots used by the READMEs
 ```
 
 ## Development

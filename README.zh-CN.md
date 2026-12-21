@@ -11,7 +11,7 @@
 [![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
 [![中文](https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-1A1C1E)](README.zh-CN.md)
 
-![浏览器演示：购物中心场景的推荐布局，以及一天回放](docs/demo.png)
+![浏览器演示（中文）：购物中心场景的推荐布局，下方是一天的回放](docs/demo.png)
 
 **在线演示：[stanleychanh.github.io/ToiletResearch](https://stanleychanh.github.io/ToiletResearch/)** · **English: [README.md](README.md)**
 
@@ -224,7 +224,7 @@ demo/
 index.html      跳到 demo/index.html（GitHub Pages 根入口）
 scripts/build_demo.py
 tests/          单元测试、与精确递推对照的排队论校验、JS 一致性
-docs/demo.png
+docs/demo.png, docs/demo-en.png  README 用的截图
 ```
 
 ## 开发
