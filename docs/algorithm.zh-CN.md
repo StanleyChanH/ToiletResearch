@@ -261,7 +261,7 @@ function SOLVE(scenario, budget):
 
 ## 6. 验证
 
-全部检查在 `tests/` 中（约 100 个测试，`uv run pytest` 运行）：
+全部检查在 `tests/` 中（107 个测试，`uv run pytest` 运行）：
 
 * **引擎 vs 精确递推**——单服务台与多服务台队列对闭式 FIFO 递推（`test_simulate.py`）；$M/M/c$ 队列对 Erlang-C 误差 10% 以内（`test_mm_c_queue_agrees_with_erlang_c`）；
 * **估算器 vs 仿真**——`pool_wait` 对仿真的 $M/M/c$ 等待在 ±30% 内（含过载与 15 分钟爆发场景，`test_pool_wait_agrees_with_simulation`）；松弛函数对数值积分；分数容量位于相邻整数容量之间；缓存与非缓存估算器一致；单性别场景；
@@ -323,7 +323,7 @@ function SOLVE(scenario, budget):
 
 ```bash
 uv sync
-uv run pytest                              # 约 100 个测试
+uv run pytest                              # 107 个测试
 uv run python scripts/benchmark.py         # 上面的实测表
 uv run python scripts/build_demo.py --check
 uv run toilet optimize --preset mall --profile demo

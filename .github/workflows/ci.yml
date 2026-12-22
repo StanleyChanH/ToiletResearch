@@ -19,3 +19,41 @@ jobs:
       - run: uv run ruff check src tests scripts
       - run: uv run python scripts/build_demo.py --check
       - run: uv run pytest
+
+  artefacts:
+    # Re-generate the committed results and figures and compare the deterministic
+    # columns (wall-clock timing columns are expected to differ between machines).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: uv sync
+      - run: uv run python scripts/sensitivity.py
+      - name: Committed results are reproducible
+        run: |
+          python - <<'PY'
+          import csv, subprocess, sys
+          from pathlib import Path
+
+          def strip_timing(path: Path) -> list[dict]:
+              rows = list(csv.DictReader(path.open(encoding="utf-8")))
+              drop = {"time_seconds", "t_est", "t_rough"}
+              return [{k: v for k, v in r.items() if k not in drop} for r in rows]
+
+          for name in ("sensitivity.csv", "benchmark.csv", "exhaustive.csv"):
+              path = Path("results") / name
+              new = strip_timing(path)
+              old_text = subprocess.check_output(["git", "show", f"HEAD:{path.as_posix()}"], text=True)
+              old = [{k: v for k, v in r.items() if k not in {"time_seconds", "t_est", "t_rough"}}
+                     for r in csv.DictReader(old_text.splitlines())]
+              if new != old:
+                  print(f"{name} differs from HEAD on the deterministic columns")
+                  sys.exit(1)
+          diff = subprocess.run(["git", "diff", "--exit-code", "--", "docs/figures"], check=False)
+          sys.exit(diff.returncode)
+          PY

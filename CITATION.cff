@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use Toilet Research in teaching or research, please cite it as below."
+type: software
+title: "Toilet Research: optimal allocation of stalls and urinals"
+abstract: >-
+  A queueing-theory and discrete-event simulation package for choosing how many
+  urinals, men's stalls, women's stalls, shared stalls and tidal (switchable)
+  stalls a restroom should have, minimising the total waiting time of all
+  visitors across a day of periods with different crowds.
+authors:
+  - family-names: StanleyChanH
+    given-names: ""
+    alias: StanleyChanH
+version: "1.0.0"
+date-released: "2026-12-22"
+license: MIT
+repository-code: "https://github.com/StanleyChanH/ToiletResearch"
+url: "https://github.com/StanleyChanH/ToiletResearch"
+keywords:
+  - queueing theory
+  - discrete-event simulation
+  - optimisation
+  - restroom design
+  - potty parity
+  - reproducible research
+references:
+  - type: software
+    title: "Toilet Research: optimisation method notes"
+    authors:
+      - family-names: StanleyChanH
+        given-names: ""
+    url: "https://github.com/StanleyChanH/ToiletResearch/blob/main/docs/algorithm.md"
+  - type: software
+    title: "Toilet Research: results and sensitivity study"
+    authors:
+      - family-names: StanleyChanH
+        given-names: ""
+    url: "https://github.com/StanleyChanH/ToiletResearch/blob/main/docs/results.md"

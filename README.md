@@ -1,12 +1,12 @@
 # Toilet Research
 
-**How many stalls and urinals should a restroom have — and how many should go to men, to women, to either, or to whoever needs them this hour?**
-
-Give this project a floor area, a crowd and how long visits take. It searches every way to split the area between *men's stalls*, *women's stalls*, *shared stalls*, *tidal (switchable) stalls* and *urinals*, simulates the queues, and recommends the layout with the **smallest total waiting time for everybody**.
+**Optimal allocation of restroom stalls and urinals: a queueing-theory and discrete-event simulation study of potty parity.**
 
 [![CI](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml/badge.svg)](https://github.com/StanleyChanH/ToiletResearch/actions/workflows/ci.yml)
-[![Play the live demo](https://img.shields.io/badge/demo-play%20in%20your%20browser-1A1C1E)](https://stanleychanh.github.io/ToiletResearch/)
-[![Method](https://img.shields.io/badge/method-algorithm%20notes-1A1C1E)](docs/algorithm.md)
+[![Live demo](https://img.shields.io/badge/demo-play%20in%20your%20browser-1A1C1E)](https://stanleychanh.github.io/ToiletResearch/)
+[![Method notes](https://img.shields.io/badge/method-optimisation%20notes-1A1C1E)](docs/algorithm.md)
+[![Results](https://img.shields.io/badge/results-sensitivity%20study-1A1C1E)](docs/results.md)
+[![DOI](https://img.shields.io/badge/citation-CITATION.cff-1A1C1E)](CITATION.cff)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1A1C1E)](https://docs.astral.sh/uv/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1A1C1E)](LICENSE)
 [![English](https://img.shields.io/badge/README-English-1A1C1E)](README.md)
@@ -14,61 +14,88 @@ Give this project a floor area, a crowd and how long visits take. It searches ev
 
 ![The browser demo in English: the recommended layout for a shopping mall, with the day's replay below](docs/demo-en.png)
 
-**Live demo: [stanleychanh.github.io/ToiletResearch](https://stanleychanh.github.io/ToiletResearch/)** · **中文说明: [README.zh-CN.md](README.zh-CN.md)**
-
-> Try the demo first: pick a scenario, drag a slider, watch the queues replay and see the recommended layout change. Then run the CLI if you want the numbers for yourself.
-
-- **Play with it:** open [`demo/index.html`](demo/index.html) in a browser (or the [live demo](https://stanleychanh.github.io/ToiletResearch/)). It is a single self-contained file — no server, no build step, no network — in Chinese and English. The settings live in the link: the “Copy link” button gives you a URL that reopens exactly the scenario you built.
-- **Script it:** `uv run toilet optimize --preset arena` prints a report with the recommended layout, the stalls-versus-urinals trade-off and the runner-up layouts.
-- **Read on** for the model, the seven knobs you can turn, and why the mall above ends up with two urinals, two men's stalls, five women's stalls, one shared stall and one tidal stall. The mathematical formulation, the four-stage solver, its complexity and the validation tables are written up in [docs/algorithm.md](docs/algorithm.md) (中文版: [docs/algorithm.zh-CN.md](docs/algorithm.zh-CN.md)).
-
-> Every number in the presets is made up. This is a queueing-theory sandbox for exploring trade-offs, not a building code.
+**Live demo:** [stanleychanh.github.io/ToiletResearch](https://stanleychanh.github.io/ToiletResearch/) · **中文版:** [README.zh-CN.md](README.zh-CN.md)
 
 ---
 
-## Contents
+## Abstract
 
-- [Quick start](#quick-start)
-- [The seven things you configure](#the-seven-things-you-configure)
-- [What "optimal" means](#what-optimal-means)
-- [How the solver works](#how-the-solver-works)
-- [Method notes: the optimisation algorithm](#method-notes-the-optimisation-algorithm)
-- [The model](#the-model)
-- [Built-in scenarios](#built-in-scenarios)
-- [Command line](#command-line)
-- [Python API](#python-api)
-- [The browser demo](#the-browser-demo)
-- [What you find when you play with it](#what-you-find-when-you-play-with-it)
-- [Project layout](#project-layout)
-- [Development](#development)
-- [License](#license)
+Women's restrooms queue longer than men's, and the policy debate known as *potty parity* asks how floor area should be split between the sexes. The asymmetry is mechanical before it is political: a urinal serves a urinating man in under a minute and takes a third of a stall's floor area, while a stall serves everyone and takes minutes. This repository turns that observation into an explicit optimisation problem. A restroom is a vector of five integer fixture counts — urinals, men's stalls, women's stalls, shared (all-gender) stalls and tidal (switchable) stalls. Given an area budget, a day of periods with different crowds, and visit-time distributions, the solver searches every maximal layout that fits and returns the one that **minimises the total waiting time of all visitors**. The objective has no closed form — visitors route adaptively between queues — so layouts are scored by a discrete-event simulation with common random numbers, screened by a finite-horizon Erlang-C estimator. We report the model, the algorithm, its validation against exact queueing recursions, a reproducible sensitivity study, and a self-contained browser demonstration that runs the same engine in JavaScript. All conclusions are about the illustrative model, not measurements of real buildings.
+
+## Research questions
+
+The study is organised around four questions, answered reproducibly in [docs/results.md](docs/results.md) (generated by `scripts/sensitivity.py` into `results/*.csv` and `docs/figures/*.svg`):
+
+| | Question | Short answer (mall scenario unless noted) |
+|---|---|---|
+| **RQ1** | Who gets the floor as the crowd turns female-heavy? | The optimal mix moves monotonically but not smoothly; total wait rises ~18× from 20 % to 80 % women (1.22 → 21.80 person-h/day); tidal stalls appear only above 50 % women. |
+| **RQ2** | How sensitive is the answer to the stall : urinal area ratio? | Very: ratio 2 → 6 raises the optimal total wait ~5 000× (0.15 → 770 person-h/day); shared/tidal stalls leave the optimum above ratio 3.5. |
+| **RQ3** | What are shared and tidal stalls worth? | Sharing saves 14.5 % at the mall; tidal stalls 0 % when the within-day mix does not flip; in the arena (45 % → 80 % women) the optimum uses six tidal stalls. |
+| **RQ4** | What does the solver recommend for each scenario? | Mall `U2 M2 W5 S1 T1`, arena `U3 M0 W4 S2 T6`, stadium `U14 M2 W11 S1 T1`, office `U2 M2 W6 S1 T1`, night market `U2 M1 W3 S1 T1`. |
+
+## Background
+
+The model sits at the intersection of three literatures: multi-server queueing (Erlang-C, $M/G/c$; Erlang 1917, Page 1958), heavy-traffic approximation (reflected Brownian motion; Kingman 1961, Abate & Whitt 1987, Harrison & Williams 1987), and simulation methodology (common random numbers; Law 2015). The policy debate is summarised in the background note.
+
+Two choices are normative and stated plainly: (i) the **objective is the sum of all waiting times** (a utilitarian criterion; fairness between groups is reported but not optimised), and (ii) every preset number is **illustrative**, chosen to be plausible rather than measured. What is assumption, what is a model result and what is a value judgement is separated in a table in that note.
+
+## Model
+
+A restroom is a layout $L=(n_U, n_M, n_W, n_S, n_T)$ of urinals, men's stalls, women's stalls, shared (all-gender) stalls and tidal (switchable) stalls, with area cost $n_U + k(n_M + n_W + c_S n_S + c_T n_T) \le B$, where $k$ is the stall : urinal footprint ratio. A day has periods $p$ with arrival rate $\lambda_p$, women's share $f_p$ and duration $D_p$.
+
+- **Arrivals** are Poisson within each period; **visit lengths** are lognormal (or exponential) with the means set by sex and need (urination / defecation), independent of the fixture used.
+- **Routing.** Women use women's, shared or tidal-for-women stalls. Men urinate at a urinal if one is free; otherwise a stall they may enter, or the shorter-predicted queue. Men defecate in stalls.
+- **Discipline.** FIFO in each queue. A shared stall takes whoever waited longest across both queues. A tidal stall flips at period boundaries once its occupant leaves.
+- **Objective.** Minimise $J(L,\mathbf{x})=\sum_p N_p\,\bar W_p(L,x_p)$ over layouts and the per-period tidal assignment $\mathbf{x}$: total waiting time in person-seconds per day. A layout that leaves someone without a usable fixture scores $+\infty$.
+
+The full statement, the routing equilibria and the equations are in [docs/algorithm.md](docs/algorithm.md).
+
+## Optimisation algorithm
+
+The decision space is discrete and the feasible set is small (a few hundred to a few thousand maximal layouts) but every evaluation is a noisy, expensive simulation, and the objective has no closed form. The solver runs a **four-stage screening funnel**:
+
+1. **Enumerate** every maximal layout that fits the area.
+2. **Estimate** each layout in closed form: finite-horizon Erlang-C per fixture pool with a reflected-Brownian transient for the empty start, plus two 12-step bisections for the routing equilibria (men's urinal/stall split; shared-stall split). This surrogate ranks layouts only — empirically Spearman ρ ≈ 0.51–0.66 against one-replication simulation.
+3. **Rough simulation** of a widened screening set (top 30 % of the estimate plus the best layout of every men's-stall and tidal-stall family), one replication per period on common random numbers.
+4. **Candidates** (K best; a few replications) and **finalists** (F best; many replications, tens of thousands of visitors per period). The reported score is always a simulation mean, never an estimate.
+
+Every reported comparison uses common random numbers: all layouts see the same arrival streams, so differences are not crowd noise. The method notes give pseudocode, complexity, the budget profiles (`quick`, `default`, `high`, `demo`) and the validation tables, including the funnel sizes, run times and an exhaustive-search comparison on the two smallest scenarios. The browser demo embeds a line-by-line JavaScript port of the same engine and reproduces the Python answer to 1e-6.
+
+## Results
+
+Recommended layout per built-in scenario (default budget, seed 7; full tables in [docs/results.md](docs/results.md)):
+
+| preset | recommended layout | mean wait | total wait (person-h/day) |
+|---|---|---:|---:|
+| `mall` | `U2 M2 W5 S1 T1` | 9.5 s | 6.31 |
+| `arena` | `U3 M0 W4 S2 T6` | 23.7 s | 23.71 |
+| `stadium` | `U14 M2 W11 S1 T1` | 3.5 s | 1.29 |
+| `office` | `U2 M2 W6 S1 T1` | 9.3 s | 5.74 |
+| `night-market` | `U2 M1 W3 S1 T1` | 28.3 s | 25.49 |
+
+![Total waiting time and the fixture mix as the women's share goes from 20 % to 80 %](docs/figures/sensitivity.svg)
+
+The four findings in one paragraph each: the optimum shifts from 4 urinals and 3 shared stalls at 20 % women to 2 urinals, 7 women's stalls and 1 shared stall at 80 %, while total waiting grows about eighteen-fold — the mix changes in steps, not smoothly; the stall : urinal ratio dominates the geometry (a factor of ~5 000 in total wait between ratio 2 and 6); sharing is worth ~15 % at the mall while tidal stalls are worth nothing unless the crowd flips within the day, in which case they take over the arena solution; and each scenario's answer reflects its crowd shape rather than a universal rule.
+
+Validation: the engine matches exact FIFO recursions and Erlang-C; the estimator matches simulation within ±30 % across regimes; the solver is deterministic for a fixed seed and identical with worker processes; Python and JavaScript agree to 1e-6; on the two smallest scenarios the funnel's finalists overlap the exhaustive one-replication top five by 4 of 5.
+
+## Reproducibility
+
+- **Environment.** `uv sync` (Python 3.10+; lockfile `uv.lock`); Node 22 is used only by the parity tests.
+- **One command per artefact.** `uv run pytest` (107 tests), `uv run python scripts/benchmark.py` (timings and funnel tables in `docs/algorithm.md`), `uv run python scripts/sensitivity.py` (the CSVs and SVGs behind `docs/results.md`), `uv run python scripts/build_demo.py --check` (the demo is up to date).
+- **Committed outputs.** `results/sensitivity.csv`, `results/benchmark.csv`, `results/exhaustive.csv`, `docs/figures/sensitivity.svg`, `docs/figures/rho.svg`. Every number quoted in the documentation comes from these files; nothing is typed by hand.
+- **Determinism.** The RNG is a 32-bit mulberry32, streams are seeded per `(period, replication)` from the run seed, ties are broken by the enumeration order.
+- **Machine.** Times are wall-clock seconds on the author's machine; absolute values will differ elsewhere, the ratios hold.
 
 ## Quick start
-
-The project is managed with [uv](https://docs.astral.sh/uv/) and needs Python 3.10 or newer.
 
 ```bash
 uv run toilet optimize --preset mall --profile demo
 ```
 
-That installs the package into a local virtual environment on first use and prints (with the demo profile; `--profile default` takes about the same time and lands on the same layout with wider error bars):
+runs the solver, installs the package into a local environment on first use, and prints the recommended layout, the per-period statistics, the stalls-versus-urinals trade-off curve and the runner-up layouts (add `--lang zh` for a Chinese report, `--json` for the full solution).
 
-```text
-Recommended layout
-  U2 M2 W5 S1 T1   (2 urinals · 2 men's stalls · 5 women's stalls · 1 shared · 1 tidal)
-  uses 29.9 of 30 area
-
-  Objective · total waiting time: 5.47 person-hours a day (2400 visitors, 8 s each, 95% CI ± 2 s)
-  Men wait 5 s and women 11 s on average · 0.8% wait longer than 3 min
-```
-
-A layout code reads `U<urinals> M<men's stalls> W<women's stalls> S<shared stalls> T<tidal stalls>`.
-
-For the demo page, just open the file — double-click it, or serve the repository:
-
-```bash
-uv run python -m http.server 8000     # then visit http://localhost:8000/demo/
-```
+Open the demo by double-clicking [`demo/index.html`](demo/index.html) or visiting the [live page](https://stanleychanh.github.io/ToiletResearch/); it is one self-contained file with no network access, in Chinese and English. The settings live in the link: "Copy link to this configuration" gives a URL that reopens exactly the scenario you built.
 
 ## The seven things you configure
 
@@ -77,58 +104,12 @@ uv run python -m http.server 8000     # then visit http://localhost:8000/demo/
 | 1 | **Stall-to-urinal area ratio** — how many urinal footprints one stall occupies | `space.stall_per_urinal`, `--ratio` | 3.0 |
 | 2 | **How long men and women take to urinate** | `service.male_urination`, `service.female_urination` | 40 s, 90 s |
 | 3 | **How long men and women take to defecate** | `service.male_defecation`, `service.female_defecation` | 300 s, 300 s |
-| 4 | **The crowd: arrivals per minute and the women's share** — one slider for the day, or a different rate and split per period | `demand.periods[]` (the demo's「女性占比」slider sets every period at once) | four periods, 55–60 % women |
+| 4 | **The crowd: arrivals per minute and the women's share** — one slider for the day, or a different rate and split per period | `demand.periods[]` | four periods, 55–60 % women |
 | 5 | **Whether shared (all-gender) stalls are allowed** | `policies.allow_shared`, `--no-shared` | yes |
 | 6 | **The share of men and of women who need a stall** (defecate) | `demand.male_defecation_share`, `demand.female_defecation_share` | 12 %, 10 % |
-| 7 | **Whether tidal stalls are allowed** — stalls signed "men" or "women" depending on the hour | `policies.allow_tidal`, `--no-tidal` | yes |
+| 7 | **Whether tidal stalls are allowed** — stalls signed "men" or "women" depending on the period | `policies.allow_tidal`, `--no-tidal` | yes |
 
-Plus a few things the model needs and you may tune: the floor-area budget (in urinal footprints), the extra area a shared or tidal stall takes (doors on both sides), the variability and distribution of visit lengths, and whether men may urinate in a stall when the urinals are busy.
-
-## What "optimal" means
-
-The objective is the **sum of everyone's waiting time**: person-hours of queueing per day, across all periods, men and women alike. There is no fairness weighting. The report still shows the average wait of men and of women separately, and the share of visitors waiting longer than three minutes, so you can see who the winners and losers of a layout are — but the ranking is by the total.
-
-A layout in which somebody has no fixture they may use at all scores infinity and is set aside; the report says how many such layouts there are.
-
-## How the solver works
-
-The problem is a discrete, noisy black-box optimisation: five integer counts define a layout, the objective (everyone's total waiting time) has no closed form because visitors route adaptively between queues and service times are lognormal, and the feasible set is the few hundred to a few thousand maximal layouts that fit the area. Simulating each one properly takes thousands of visitors, so the solver runs a **four-stage screening funnel** — cheap proxies first, accurate simulation last:
-
-1. **Enumerate** every maximal layout that fits the area (no unused corner big enough for another fixture).
-2. **Estimate** each one in closed form: an Erlang-C queue for each pool of fixtures, damped by the exact transient of a reflected Brownian motion because a period starts empty, with two 12-step bisections for the routing equilibria (men split between urinals and stalls; shared stalls split between the two stall queues until their waits match). This is fast enough to score thousands of layouts (~0.1 s for 686) and ranks them well enough to prune with — Spearman ρ ≈ 0.51–0.66 against a one-replication simulation, measured in the method notes.
-3. **Rough simulation** of a widened screening set (the estimate's top 30 % plus the best layout of every men's-stall and tidal-stall family), one replication per period.
-4. **Candidates**: the best K layouts by rough score (K = 16 default, 40 demo), each simulated with a few replications.
-5. **Finalists**: the best F candidates (5 default, 8 demo), re-simulated with many more replications (10–24 per period, tens of thousands of visitors) and ranked with standard errors. The returned layout is the best finalist — always a simulation score, never an estimate.
-
-Every layout sees the *same* arrival streams (common random numbers, mulberry32 seeded per period and replication), so differences between layouts are not noise from different crowds. For layouts with tidal stalls the solver picks, per period, how many tidal stalls to sign for women. A solve takes 2–13 s depending on the scenario; `--profile quick|default|high|demo` trades accuracy for time, and `demo` is the exact budget the browser page uses, so page and command line agree to the digit for a given seed.
-
-## Method notes: the optimisation algorithm
-
-The full write-up — problem statement and notation, the finite-horizon Erlang-C estimator, the two routing equilibria, the funnel stages and their budgets, complexity, determinism, the measured funnel sizes / timings / Spearman ρ / exhaustive-search comparison, limitations and references — is in **[docs/algorithm.md](docs/algorithm.md)** (Chinese: **[docs/algorithm.zh-CN.md](docs/algorithm.zh-CN.md)**). Every table in it is produced by `uv run python scripts/benchmark.py`.
-
-In one paragraph: the objective is $\min_L \sum_p N_p \bar W_p(L, x_p)$ over maximal layouts $L=(n_U,n_M,n_W,n_S,n_T)$ that fit the area budget; $\bar W_p$ is a simulation mean; the estimator is a surrogate; the funnel screens with one replication, ranks candidates with a few, and reports the best finalist after many. The guarantee is statistical and empirical, not exact — Section 5 of the notes says what can be missed.
-
-## The model
-
-- **Arrivals** follow a Poisson process in each period; periods have their own rate and women's share. Visitors arrive, join a queue, are served first-come-first-served and leave. Nobody gives up.
-- **Visit lengths** are lognormal by default (exponential optional) with the means you set, independent of which fixture is used.
-- **Who uses what.** Women use women's, shared, or tidal stalls signed for women. Men urinate at a urinal if one is free; otherwise they use a stall they may enter (men's, shared, or a tidal stall signed for men), or join whichever queue — urinal or stall — looks shorter. Men defecate in a stall. A **shared** stall goes to whoever has waited longest across both queues. A **tidal** stall flips between "men" and "women" at period boundaries, once its occupant leaves.
-- **Periods are scored independently** from an empty floor: everyone who arrives during the period is eventually served, and waiting time is counted until service starts. The `day` command and the demo's replay instead chain the periods into one continuous day so that queues carry over.
-- **Area.** A urinal is one footprint; a stall is `stall_per_urinal` footprints; a shared or tidal stall costs a little more (doors on two sides).
-
-The *Model assumptions* section at the bottom of the demo page says the same in plain words.
-
-## Built-in scenarios
-
-| Preset | The crowd | Area | What the solver recommends (default budget) |
-|--------|-----------|------|---------------------------------------------|
-| `mall` | steady all day, mild evening peak, 55–60 % women | 30 | `U2 M2 W5 S1 T1` — sharing absorbs the evening peak |
-| `arena` | family expo, then a male-heavy esports final, then a concert with 80 % women | 42 | `U3 M0 W4 S2 T6` — most stalls are tidal |
-| `stadium` | almost nobody needs a stall until half-time sends everyone at once | 60 | `U14 M2 W11 S1 T1` — urinals, urinals, urinals |
-| `office` | two commute peaks and a lunch rush | 33 | `U2 M2 W6 S1 T1` |
-| `night-market` | short visits, a late bar crowd | 21 | `U2 M1 W3 S1 T1` |
-
-All numbers are illustrative. List them with `uv run toilet presets` (`--lang zh` for Chinese).
+The model also takes the area budget (in urinal footprints), the area premiums for shared and tidal stalls, the variability and distribution of visit lengths, and whether men may urinate in a stall when the urinals are busy.
 
 ## Command line
 
@@ -141,19 +122,10 @@ toilet compare  [same scenario flags as optimize]        # fixed split vs shared
 toilet day      [same flags] [--layout "U2 M2 W5 S1 T1"]  # replay one continuous day
 ```
 
-- `optimize` (alias `opt`) is the main command. `--budget` is the area in urinal footprints; `--rate` and `--female-share` override every period at once. `--json` prints the full solution, including every finalist's per-period statistics.
-- `compare` solves the same building four times — fixed split, shared stalls only, tidal stalls only, both — so you can read off what each kind of flexibility is worth:
-
-  ```text
-    policy                best layout                 wait men  wait women     total        mean
-    fixed split           U3 M2 W7                        14 s         9 s    7.38 h        11 s
-    shared stalls         U2 M2 W6 S1                      5 s        13 s    6.31 h         9 s
-    tidal stalls          U3 M2 W7                        14 s         9 s    7.38 h        11 s
-    shared + tidal        U2 M2 W5 S1 T1                   5 s        13 s    6.31 h         9 s
-  ```
-
-- `day` replays the periods back to back and reports peak queue lengths and the longest wait per period, for the recommended layout or one you name.
-- `--jobs 0` runs the rough-simulation stage in worker processes. It is opt-in because the results are identical either way; the sequential default is the most portable.
+- `optimize` (alias `opt`) is the main command; `--budget` is the area in urinal footprints, `--rate` and `--female-share` override every period.
+- `compare` solves the same building under the four flexibility policies, so the value of shared and tidal stalls can be read off directly.
+- `day` replays the periods back to back, carrying queues across period boundaries.
+- `--jobs 0` runs the rough-simulation stage in worker processes; the result is identical either way.
 
 ## Python API
 
@@ -185,67 +157,95 @@ print(round(max(replay.stats.wait_max_male, replay.stats.wait_max_female)), "s l
 print(round(analytic_layout(Layout(2, 2, 5, 1, 1), PRESETS["mall"])[0], 1), "s estimated")
 ```
 
-`solve()` accepts a `progress` callback that receives `{"stage": "screen" | "rough" | "simulate", "done": n, "total": n}` dictionaries, and `solution.to_dict()` is JSON-serialisable (`Infinity` becomes `null`). The scenario object round-trips through `Scenario.to_dict()` / `Scenario.from_dict()`.
+`solve()` accepts a `progress` callback receiving `{"stage": "screen" | "rough" | "simulate", "done": n, "total": n}` dictionaries. `solution.to_dict()` is JSON-serialisable (`Infinity` becomes `null`); scenarios round-trip through `Scenario.to_dict()` / `Scenario.from_dict()`.
+
+## Built-in scenarios
+
+All preset numbers are illustrative, not measured.
+
+| Preset | The crowd | Area | Recommended (default budget) |
+|--------|-----------|------|------------------------------|
+| `mall` | steady all day, mild evening peak, 55–60 % women | 30 | `U2 M2 W5 S1 T1` — sharing absorbs the evening peak |
+| `arena` | family expo, male-heavy esports final, concert with 80 % women | 42 | `U3 M0 W4 S2 T6` — most stalls are tidal |
+| `stadium` | almost nobody needs a stall until half-time sends everyone at once | 60 | `U14 M2 W11 S1 T1` — urinals, urinals, urinals |
+| `office` | two commute peaks and a lunch rush | 33 | `U2 M2 W6 S1 T1` |
+| `night-market` | short visits, a late bar crowd | 21 | `U2 M1 W3 S1 T1` |
+
+`uv run toilet presets --lang zh` prints them in Chinese.
 
 ## The browser demo
 
-`demo/index.html` is generated from `demo/src/` by `scripts/build_demo.py`. It embeds:
+`demo/index.html` is generated from `demo/src/` by `scripts/build_demo.py`. It embeds the presets and the demo budget straight from the Python package, and `engine.js`, a line-by-line port of the model and solver (same RNG, same enumeration order, same numbers). The interface has a settings panel for the seven knobs (including a single women's-share slider with daily head-counts), the recommended layout drawn as door plates, a plain-language "what this layout does" list, a replay of a day (play, scrub, jump to the busiest moment, click a fixture), the stalls-versus-urinals trade-off chart, a clickable ranking with each runner-up's gap to the best, a four-policy comparison with a one-sentence verdict, and a "How the solver works" note in the footer. Everything runs locally; the page stores only the language preference in `localStorage`.
 
-- **the presets and the demo budget, straight from the Python package**, so the page and the CLI cannot drift apart;
-- **`engine.js`**, a line-by-line port of the model and solver to JavaScript, down to the random-number generator. With the same seed it returns the same recommended layout as Python — `tests/test_parity_js.py` checks this on several preset/budget pairs;
-- the interface: scenario preset chips and a settings panel for the seven knobs above (a single **women's share** slider showing men's/women's percentages and daily head-counts, crowd-by-period editing for time-varying ratios, and an "advanced" section), a sticky results nav (layout · replay · trade-off · ranking · comparison) with a **Copy link** button, the recommended layout drawn as a row of door plates, a plain-language **“what this layout does”** list (crowd split, how much area the urinals take, what the shared and tidal stalls are doing), a replay of a whole day (press play or scrub the timeline; jump to the busiest moment; locks turn red, the tidal stall changes its sign, the three queues fill up; click any fixture), the stalls-versus-urinals trade-off chart, a clickable ranked table with each runner-up's gap to the best, and a one-click comparison of the four policies with a one-sentence verdict.
-
-Everything runs in the browser; nothing is sent anywhere. The page remembers your language choice.
-
-## What you find when you play with it
-
-A few things the sandbox makes visible:
-
-- **Urinals are cheap seats.** A urinal serves a man in about 40 seconds in a third of the area of a stall, so with a male-heavy crowd (the stadium) the solver fills the wall with them. With a female-heavy crowd it tears them out.
-- **Sharing is worth about 15 % at the mall** (7.4 → 6.3 person-hours a day): one stall serving the longer of two queues absorbs the evening peak without sitting idle in the afternoon.
-- **Tidal stalls shine when the crowd flips** — the arena's day is 45 % women in the morning and 80 % at the concert, so most stalls become switchable — and are worth nothing when it does not (the mall's tide stays "women" all day).
-- **Fifteen minutes of half-time beat an hour of careful planning**: the stadium's problem is a single burst, and no split of 60 footprints keeps the women's queue short there.
-- **Area has a knee.** The trade-off chart is on a log scale because the wait falls by a factor of ten with every extra stall until it flattens; after the knee, more area buys almost nothing.
-
-## If this was useful
-
-- ★ **Star the repository** if you want more queueing-theory toys like this.
-- Open an issue with a scenario we got wrong or a knob you want (e.g. cleaning downtime, accessibility stalls, child-height urinals).
-- The live page is served from `main` by GitHub Pages; `index.html` at the root redirects to `demo/index.html`.
-
-## Project layout
+## Project structure
 
 ```text
 src/toilet_research/
-  rng.py        mulberry32, the arrival streams, lognormal/exponential draws
+  rng.py        mulberry32, arrival streams, lognormal / exponential draws
   config.py     Scenario (service, demand, space, policies, objective), Layout, SimBudget
-  analytic.py   Erlang-C with a finite-horizon correction; the fast Estimator
-  simulate.py   the discrete-event engine; period and day replays; records
+  analytic.py   finite-horizon Erlang-C estimator and routing equilibria
+  simulate.py   discrete-event engine; period and day replays; records
   optimize.py   enumeration, screening, the funnel, Solution, compare_policies
   presets.py    the built-in scenarios
   cli.py        the `toilet` command
-demo/
-  index.html    generated single-file demo (open this)
-  src/          style.css, body.html, i18n.js, engine.js, app.js
-index.html          redirect to demo/index.html (GitHub Pages root)
-scripts/build_demo.py
-scripts/benchmark.py   reproducible measurements behind docs/algorithm.md
-tests/          unit tests, queueing-theory checks against exact recursions, JS parity
-docs/algorithm.md, docs/algorithm.zh-CN.md   the optimisation method
-docs/demo.png, docs/demo-en.png   screenshots used by the READMEs
+demo/           index.html (generated) and src/ (style.css, body.html, i18n.js, engine.js, app.js)
+scripts/        build_demo.py, benchmark.py, sensitivity.py
+results/        sensitivity.csv, benchmark.csv, exhaustive.csv  (generated, committed)
+docs/           algorithm.md, results.md, background.md, references.bib (+ .zh-CN.md siblings)
+                figures/*.svg, demo.png, demo-en.png
+tests/          unit tests, exact-recursion checks, JS parity, repository checks
+CITATION.cff, CHANGELOG.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, Makefile
+index.html      redirect to demo/index.html (GitHub Pages root)
 ```
 
-## Development
+## Limitations, ethics and data
+
+- The model is a **decision aid for exploring trade-offs**, not a building code, a compliance tool, or an empirical finding about any venue.
+- **Total waiting time is a utilitarian objective** and can leave one group waiting longer on average; per-group averages and the tail share are always reported alongside it.
+- Assumptions: Poisson arrivals within a period; no balking or reneging; static routing equilibrium in the estimator; lognormal service approximated by moments there; periods scored independently in the solve (the replay chains them); the tidal decision is made per period in advance.
+- The presets' demographic and timing numbers are **illustrative**; they should not be read as claims about any population. `docs/background.md` says what field data would replace them.
+- No personal data are collected; the demo runs entirely in the browser.
+
+## Citation
+
+If you use Toilet Research in teaching or research, cite the software (metadata in [`CITATION.cff`](CITATION.cff), BibTeX in [`docs/references.bib`](docs/references.bib)):
+
+```bibtex
+@software{toilet_research,
+  title   = {Toilet Research: optimal allocation of stalls and urinals},
+  author  = {{StanleyChanH}},
+  year    = {2026},
+  version = {1.0.0},
+  url     = {https://github.com/StanleyChanH/ToiletResearch},
+  note    = {Queueing theory, discrete-event simulation and screening-based optimisation. MIT licence.}
+}
+```
+
+## Development and contributing
 
 ```bash
 uv sync                                   # environment with the dev group
-uv run pytest                             # about a hundred tests, under a minute
+uv run pytest                             # 107 tests
 uv run ruff check src tests scripts       # lint
-uv run python scripts/build_demo.py       # regenerate demo/index.html after editing demo/src
+uv run python scripts/build_demo.py       # rebuild demo/index.html after editing demo/src
 ```
 
-The test suite checks the engine against exact M/M/1 and multi-server recursions, Erlang-C against brute force, the finite-horizon correction against simulation, that Python and JavaScript agree on the solution dictionary to 1e-6, and that the committed `demo/index.html` is up to date (`scripts/build_demo.py --check` is what CI runs).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the ground rules (keep the numbers reproducible, keep Python and JavaScript in step, edit `demo/src/` not `demo/index.html`), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [changelog](CHANGELOG.md). CI runs the lint, the demo check and the test suite on every push and pull request, and GitHub Pages serves the demo from `main`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The documentation text and the figures generated by the scripts are released under the same licence.
+
+## References
+
+Method sources (full BibTeX in [`docs/references.bib`](docs/references.bib)):
+
+- Erlang, A. K. (1917). Solution of some problems in the theory of probabilities of significance in telephone traffic. *Nyt Tidsskrift for Matematik*.
+- Page, E. (1958). Results from a queue with a non-Poisson input. *Journal of the Royal Statistical Society B*.
+- Kingman, J. F. C. (1961). The single server queue in heavy traffic. *Mathematical Proceedings of the Cambridge Philosophical Society*.
+- Abate, J. & Whitt, W. (1987). Transient behaviour of the M/M/1 queue: a reflected random walk. *ACM Transactions on Modeling and Computer Simulation*.
+- Harrison, J. M. & Williams, R. J. (1987). Brownian models of feedforward queueing networks. *SIAM Journal on Applied Mathematics*.
+- Abramowitz, M. & Stegun, I. A. (1964). *Handbook of Mathematical Functions*.
+- Law, A. M. (2015). *Simulation Modeling and Analysis*, 5th ed.
+
+Background and entry points for the policy debate are listed in [docs/background.md](docs/background.md).

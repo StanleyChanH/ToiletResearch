@@ -1,6 +1,6 @@
 [project]
 name = "toilet-research"
-version = "0.1.0"
+version = "1.0.0"
 description = "How many stalls and urinals should a restroom have? A queueing-theory and discrete-event simulation sandbox for splitting a floor area between women's stalls, men's stalls, shared stalls, tidal (switchable) stalls and urinals."
 readme = "README.md"
 requires-python = ">=3.10"

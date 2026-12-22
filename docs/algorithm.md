@@ -258,7 +258,7 @@ The funnel's guarantee is therefore **statistical and empirical**, not exact: th
 
 ## 6. Validation
 
-All checks are in `tests/` (around 100 tests, run by `uv run pytest`):
+All checks are in `tests/` (107 tests, run by `uv run pytest`):
 
 * **Engine vs exact recursions** — one- and multi-server queues against closed-form FIFO recursions (`test_simulate.py`), and an $M/M/c$ queue against Erlang-C to within 10 % (`test_mm_c_queue_agrees_with_erlang_c`);
 * **Estimator vs simulation** — `pool_wait` against simulated $M/M/c$ waits within ±30 % across regimes including overload and a 15-minute burst (`test_pool_wait_agrees_with_simulation`); relaxation function against numerical integration; fractional capacity between neighbours; cached and uncached estimator agreement; one-sex scenarios;
@@ -320,7 +320,7 @@ For a fixed seed the whole pipeline is deterministic: the RNG is a 32-bit mulber
 
 ```bash
 uv sync
-uv run pytest                              # ~100 tests
+uv run pytest                              # 107 tests
 uv run python scripts/benchmark.py         # the tables above
 uv run python scripts/build_demo.py --check
 uv run toilet optimize --preset mall --profile demo
